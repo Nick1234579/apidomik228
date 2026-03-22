@@ -1,0 +1,178 @@
+import { sql } from "@/db/client";
+import { requireAuth } from "@/middleware/guard";
+import { requireModerator } from "@/middleware/guard";
+import { ok, err } from "@/utils/response";
+import { z } from "zod";
+
+const CreateGroupSchema = z.object({
+  name: z.string().min(1, "Название обязательно").max(100, "Максимум 100 символов").trim(),
+  memberIds: z.array(z.string().uuid()).optional(),
+});
+
+const InviteSchema = z.object({
+  userIds: z.array(z.string().uuid()).min(1, "Укажите хотя бы одного пользователя"),
+});
+
+// POST /api/chats — создать групповой чат (owner/moderator)
+export async function handleCreateGroup(req: Request): Promise<Response> {
+  const user = await requireAuth(req);
+  if (user instanceof Response) return user;
+
+  const guard = requireModerator(user);
+  if (guard) return guard;
+
+  let body: unknown;
+  try { body = await req.json(); } catch { return err("Некорректный JSON"); }
+
+  const parsed = CreateGroupSchema.safeParse(body);
+  if (!parsed.success) return err(parsed.error.errors[0]?.message ?? "Ошибка");
+
+  const { name, memberIds = [] } = parsed.data;
+
+  // Добавляем колонку created_by если её ещё нет (совместимость с существующей БД)
+  await sql`ALTER TABLE chats ADD COLUMN IF NOT EXISTS created_by UUID REFERENCES users(id) ON DELETE SET NULL`;
+
+  const [chat] = await sql`
+    INSERT INTO chats (type, name, created_by)
+    VALUES ('group', ${name}, ${user.sub})
+    RETURNING id, type, name, created_at
+  `;
+
+  // Добавляем создателя + указанных участников
+  const allMembers = [...new Set([user.sub, ...memberIds])];
+  for (const uid of allMembers) {
+    await sql`
+      INSERT INTO chat_members (chat_id, user_id)
+      VALUES (${chat.id}, ${uid})
+      ON CONFLICT DO NOTHING
+    `;
+  }
+
+  return ok({
+    chatId: chat.id,
+    name: chat.name,
+    type: chat.type,
+    createdAt: chat.createdAt,
+  });
+}
+
+// POST /api/chats/:id/invite — пригласить пользователей в группу
+// Права: owner/moderator системы ИЛИ создатель группы
+export async function handleInviteToGroup(req: Request, chatId: string): Promise<Response> {
+  const user = await requireAuth(req);
+  if (user instanceof Response) return user;
+
+  await sql`ALTER TABLE chats ADD COLUMN IF NOT EXISTS created_by UUID REFERENCES users(id) ON DELETE SET NULL`;
+
+  const [chat] = await sql`
+    SELECT id, type, created_by FROM chats WHERE id = ${chatId} AND type = 'group'
+  `;
+  if (!chat) return err("Группа не найдена", 404);
+
+  const isSysMod = user.role === "owner" || user.role === "moderator";
+  const isCreator = chat.createdBy === user.sub;
+  if (!isSysMod && !isCreator) return err("Нет прав на приглашение", 403);
+
+  let body: unknown;
+  try { body = await req.json(); } catch { return err("Некорректный JSON"); }
+
+  const parsed = InviteSchema.safeParse(body);
+  if (!parsed.success) return err(parsed.error.errors[0]?.message ?? "Ошибка");
+
+  for (const uid of parsed.data.userIds) {
+    await sql`
+      INSERT INTO chat_members (chat_id, user_id)
+      VALUES (${chatId}, ${uid})
+      ON CONFLICT DO NOTHING
+    `;
+  }
+
+  return ok({ ok: true });
+}
+
+// DELETE /api/chats/:id — удалить групповой чат (owner/moderator)
+export async function handleDeleteGroup(req: Request, chatId: string): Promise<Response> {
+  const user = await requireAuth(req);
+  if (user instanceof Response) return user;
+
+  const guard = requireModerator(user);
+  if (guard) return guard;
+
+  const [chat] = await sql`SELECT id, type FROM chats WHERE id = ${chatId} AND type = 'group'`;
+  if (!chat) return err("Группа не найдена", 404);
+
+  // Удаляем участников, сообщения и сам чат
+  await sql`DELETE FROM chat_members WHERE chat_id = ${chatId}`;
+  await sql`DELETE FROM messages WHERE chat_id = ${chatId}`;
+  await sql`DELETE FROM chats WHERE id = ${chatId}`;
+
+  return ok({ ok: true });
+}
+
+// DELETE /api/chats/:id/leave — покинуть/скрыть ЛС (удалить себя из участников)
+export async function handleLeaveChat(req: Request, chatId: string): Promise<Response> {
+  const user = await requireAuth(req);
+  if (user instanceof Response) return user;
+
+  // Проверяем что чат существует и пользователь в нём
+  const [membership] = await sql`
+    SELECT cm.chat_id FROM chat_members cm
+    JOIN chats c ON c.id = cm.chat_id
+    WHERE cm.chat_id = ${chatId} AND cm.user_id = ${user.sub}
+  `;
+  if (!membership) return err("Чат не найден", 404);
+
+  // Убираем себя из участников — чат пропадёт из сайдбара
+  await sql`DELETE FROM chat_members WHERE chat_id = ${chatId} AND user_id = ${user.sub}`;
+
+  return ok({ ok: true });
+}
+
+// GET /api/chats/:id/members — список участников группового чата
+export async function handleGetGroupMembers(req: Request, chatId: string): Promise<Response> {
+  const user = await requireAuth(req);
+  if (user instanceof Response) return user;
+
+  // Проверяем, что чат — группа
+  const [chat] = await sql`SELECT id, type FROM chats WHERE id = ${chatId} AND type = 'group'`;
+  if (!chat) return err("Группа не найдена", 404);
+
+  // Проверяем, что пользователь — участник этой группы
+  const [isMember] = await sql`
+    SELECT 1 FROM chat_members WHERE chat_id = ${chatId} AND user_id = ${user.sub}
+  `;
+  if (!isMember) return err("Вы не участник этой группы", 403);
+
+  const members = await sql`
+    SELECT u.id, u.first_name, u.last_name, u.avatar_url, u.role, u.status
+    FROM chat_members cm
+    JOIN users u ON u.id = cm.user_id
+    WHERE cm.chat_id = ${chatId}
+    ORDER BY u.first_name, u.last_name
+  `;
+
+  return ok(members);
+}
+
+// DELETE /api/chats/:id/members/:userId — удалить участника из группы
+// Права: owner/moderator системы ИЛИ создатель группы
+export async function handleRemoveGroupMember(req: Request, chatId: string, userId: string): Promise<Response> {
+  const user = await requireAuth(req);
+  if (user instanceof Response) return user;
+
+  await sql`ALTER TABLE chats ADD COLUMN IF NOT EXISTS created_by UUID REFERENCES users(id) ON DELETE SET NULL`;
+
+  const [chat] = await sql`SELECT id, type, created_by FROM chats WHERE id = ${chatId} AND type = 'group'`;
+  if (!chat) return err("Группа не найдена", 404);
+
+  const isSysMod = user.role === "owner" || user.role === "moderator";
+  const isCreator = chat.createdBy === user.sub;
+  if (!isSysMod && !isCreator) return err("Нет прав на удаление участников", 403);
+
+  // Нельзя удалить себя (создателя)
+  if (userId === user.sub) return err("Нельзя удалить себя из группы", 400);
+
+  await sql`DELETE FROM chat_members WHERE chat_id = ${chatId} AND user_id = ${userId}`;
+
+  return ok({ ok: true });
+}

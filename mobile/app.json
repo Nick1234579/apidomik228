@@ -1,0 +1,29 @@
+{
+  "expo": {
+    "name": "АПИ-ДОМИК",
+    "slug": "apidome",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "icon": "./assets/icon.png",
+    "userInterfaceStyle": "light",
+    "splash": {
+      "image": "./assets/splash.png",
+      "resizeMode": "contain",
+      "backgroundColor": "#FFF9F0"
+    },
+    "ios": {
+      "supportsTablet": false,
+      "bundleIdentifier": "ru.apidome.app"
+    },
+    "android": {
+      "adaptiveIcon": {
+        "foregroundImage": "./assets/adaptive-icon.png",
+        "backgroundColor": "#FFF9F0"
+      },
+      "package": "ru.apidome.app"
+    },
+    "plugins": [
+      "expo-notifications"
+    ]
+  }
+}

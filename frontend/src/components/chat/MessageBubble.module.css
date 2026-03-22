@@ -1,0 +1,285 @@
+@keyframes messageIn {
+  from { opacity: 0; transform: translateY(8px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+.row {
+  display: flex;
+  align-items: flex-end;
+  gap: 8px;
+  margin-bottom: 0;
+  position: relative;
+  animation: messageIn 0.2s ease;
+  min-width: 0;
+  max-width: 100%;
+}
+
+.own { flex-direction: row-reverse; }
+
+.avatar { flex-shrink: 0; align-self: flex-end; }
+
+.bubbleWrap {
+  display: flex;
+  flex-direction: column;
+  width: fit-content;
+  max-width: min(82%, 672px);
+  min-width: 0;
+  position: relative;
+}
+/* Свои: колонка на всю доступную ширину справа — реакции переносятся, без гориз. скролла */
+.own .bubbleWrap {
+  align-items: flex-end;
+  width: 100%;
+  max-width: min(82%, 672px);
+}
+
+/* Пузырёк + панель над ним: чужие — панель справа (к центру чата), свои — слева (к центру) */
+.bubbleStack {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 8px;
+  width: fit-content;
+  max-width: 100%;
+  min-width: 0;
+  cursor: pointer;
+}
+
+/* Панель прижата к правому краю полосы сообщения */
+.bubbleStack .actions {
+  align-self: flex-end;
+}
+
+/* Весь блок своих сообщений справа; панель — слева над стикером/пузырьком */
+.bubbleStackOwn {
+  align-self: flex-end;
+}
+
+.bubbleStackOwn .actions {
+  align-self: flex-start;
+}
+
+.meta {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-bottom: 2px;
+  flex-wrap: wrap;
+  min-width: 0;
+  max-width: 100%;
+}
+
+.senderName { font-size: 12px; font-weight: 700; color: var(--color-honey-dark); }
+
+.roleTag { font-size: 10px; padding: 1px 6px; border-radius: 99px; font-weight: 600; }
+.roleTag.owner { background: var(--color-honey-light); color: #6d5c00; }
+.roleTag.moderator { background: #d1ecf1; color: #0c5460; }
+
+.box {
+  background: var(--color-bg-panel);
+  border: 1px solid var(--color-border);
+  border-radius: 14px 14px 14px 4px;
+  padding: 8px 12px;
+  position: relative;
+  word-break: break-word;
+  overflow-x: hidden;
+  overflow-y: visible;
+  min-width: 0;
+  max-width: 100%;
+}
+.own .box {
+  background: var(--color-honey-light);
+  border-color: var(--color-border);
+  border-radius: 14px 14px 4px 14px;
+}
+
+.reply {
+  border-left: 3px solid var(--color-honey);
+  padding: 3px 8px;
+  margin-bottom: 6px;
+  border-radius: 2px;
+  background: rgba(255, 235, 59, 0.12);
+}
+.replySender { font-size: 11px; font-weight: 700; color: var(--color-honey-dark); }
+.replyText { font-size: 12px; color: var(--color-text-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.replyThumb {
+  width: 48px;
+  height: 48px;
+  object-fit: cover;
+  border-radius: 6px;
+  cursor: zoom-in;
+  margin-top: 2px;
+  display: block;
+}
+
+.text { font-size: 15px; line-height: 1.45; white-space: pre-wrap; }
+
+/* Фиксированный потолок: при широком чате не раздуваем стикер/фото на всю колонку */
+.messageImage {
+  max-width: min(100%, 340px);
+  min-width: 0;
+  width: auto;
+  height: auto;
+  max-height: 260px;
+  border-radius: 10px;
+  cursor: zoom-in;
+  display: block;
+  object-fit: contain;
+}
+
+.deleted { font-size: 13px; color: var(--color-text-muted); font-style: italic; }
+
+.time {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 3px;
+  font-size: 10px;
+  color: var(--color-text-muted);
+  margin-top: 3px;
+  position: relative;
+}
+
+.timeText {
+  cursor: default;
+}
+
+.timeTooltip {
+  display: none;
+  position: absolute;
+  bottom: 100%;
+  right: 0;
+  background: rgba(0,0,0,0.75);
+  color: #fff;
+  font-size: 11px;
+  padding: 3px 8px;
+  border-radius: 6px;
+  white-space: nowrap;
+  margin-bottom: 4px;
+  pointer-events: none;
+  z-index: 5;
+}
+
+.time:hover .timeTooltip { display: block; }
+
+.check { color: var(--color-honey-dark); }
+.checkDouble { color: var(--color-honey-dark); letter-spacing: -3px; }
+
+/* Реакции — всегда перенос строк, без длинной «ленты» и гориз. скролла (важно при align-items:flex-end у своих) */
+.reactions {
+  display: flex;
+  flex-direction: row;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin-top: 4px;
+  min-width: 0;
+  width: 100%;
+  max-width: 100%;
+  box-sizing: border-box;
+}
+.own .reactions {
+  justify-content: flex-end;
+}
+.reaction {
+  background: var(--color-bg-input);
+  border: 1px solid var(--color-border);
+  border-radius: 99px;
+  padding: 2px 8px;
+  font-size: 13px;
+  cursor: pointer;
+  transition: background 0.12s;
+}
+.reaction:hover { background: var(--color-honey-light); }
+.myReaction { background: var(--color-honey-light); border-color: var(--color-honey); }
+
+/* Панель над пузырьком, в потоке; крупные зоны клика */
+.actions {
+  display: flex;
+  flex-direction: row;
+  flex-wrap: nowrap;
+  gap: 4px;
+  align-items: center;
+  justify-content: flex-start;
+  position: relative;
+  width: max-content;
+  max-width: 100%;
+  box-sizing: border-box;
+  background: var(--color-bg-panel);
+  border: 1px solid var(--color-border);
+  border-radius: 99px;
+  padding: 6px 10px;
+  box-shadow: var(--shadow-md);
+  z-index: 10;
+}
+
+.emojiAnchor {
+  position: relative;
+  display: flex;
+  align-items: center;
+}
+
+.actionBtn {
+  background: none;
+  border: none;
+  font-size: 20px;
+  cursor: pointer;
+  padding: 0;
+  border-radius: 12px;
+  transition: background 0.12s;
+  line-height: 1;
+  min-width: 44px;
+  min-height: 44px;
+  width: 44px;
+  height: 44px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+.actionBtn:hover { background: var(--color-bg-hover); }
+.delete:hover { background: #fde8e8; }
+
+/* Emoji picker — над панелью; чужие (панель справа) — попап к правому краю; свои — к левому */
+.emojiPicker {
+  position: absolute;
+  bottom: calc(100% + 6px);
+  left: auto;
+  right: 0;
+  background: var(--color-bg-panel);
+  border: 1px solid var(--color-border);
+  border-radius: 16px;
+  padding: 8px;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  width: 220px;
+  box-shadow: var(--shadow-md);
+  z-index: 20;
+}
+
+.bubbleStackOwn .emojiPicker {
+  left: 0;
+  right: auto;
+}
+.emojiBtn {
+  background: none;
+  border: none;
+  font-size: 24px;
+  cursor: pointer;
+  padding: 6px;
+  border-radius: 10px;
+  transition: background 0.1s;
+  width: 44px;
+  height: 44px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.emojiBtn:hover { background: var(--color-bg-hover); }
+
+/* Mobile */
+@media (max-width: 768px) {
+  .bubbleWrap { max-width: 85%; }
+  .messageImage { max-width: 220px; max-height: 260px; }
+  .bubbleStack { gap: 6px; }
+}

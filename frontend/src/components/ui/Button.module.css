@@ -1,0 +1,85 @@
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 10px 20px;
+  border: none;
+  border-radius: var(--radius-md);
+  font-size: 15px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background var(--transition), transform var(--transition),
+    box-shadow var(--transition);
+  white-space: nowrap;
+  user-select: none;
+}
+
+.btn:active { transform: scale(0.97); }
+.btn:disabled { opacity: 0.55; cursor: not-allowed; transform: none; }
+
+/* Primary */
+.primary {
+  background: var(--color-honey);
+  color: #2d2d2d;
+}
+.primary:hover:not(:disabled) {
+  background: var(--color-honey-dark);
+  box-shadow: 0 4px 12px rgba(255, 235, 59, 0.45);
+}
+
+/* Secondary */
+.secondary {
+  background: var(--color-bg-input);
+  color: var(--color-text);
+  border: 1px solid var(--color-border);
+}
+.secondary:hover:not(:disabled) {
+  background: var(--color-honey-light);
+}
+
+/* Ghost */
+.ghost {
+  background: transparent;
+  color: var(--color-text-muted);
+}
+.ghost:hover:not(:disabled) {
+  background: var(--color-bg-hover);
+  color: var(--color-text);
+}
+
+/* Danger */
+.danger {
+  background: #e74c3c;
+  color: #fff;
+}
+.danger:hover:not(:disabled) { background: #c0392b; }
+
+/* Auth (вход / регистрация) — тёмно-синяя кнопка */
+.navy {
+  background: #1a237e;
+  color: #fff;
+}
+.navy:hover:not(:disabled) {
+  background: #283593;
+  box-shadow: 0 4px 14px rgba(26, 35, 126, 0.35);
+}
+
+/* Sizes */
+.sm { padding: 6px 14px; font-size: 13px; border-radius: var(--radius-sm); }
+.lg { padding: 14px 28px; font-size: 16px; }
+.icon { padding: 8px; border-radius: var(--radius-sm); }
+
+/* Full width */
+.full { width: 100%; }
+
+/* Loading spinner */
+.spinner {
+  width: 16px; height: 16px;
+  border: 2px solid rgba(255,255,255,0.3);
+  border-top-color: #fff;
+  border-radius: 50%;
+  animation: spin 0.6s linear infinite;
+}
+
+@keyframes spin { to { transform: rotate(360deg); } }

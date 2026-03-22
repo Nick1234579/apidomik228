@@ -1,0 +1,146 @@
+.page {
+  min-height: 100dvh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  /* Тёплый солнечный фон без персикового */
+  background: #fffcef;
+  padding: 20px;
+  overflow-y: auto;
+}
+
+.card {
+  width: 100%;
+  max-width: 420px;
+  background: var(--color-bg-panel);
+  border-radius: var(--radius-xl);
+  box-shadow: var(--shadow-lg);
+  overflow: hidden;
+}
+
+/* Вход и регистрация: одна белая шапка (без жёлто-оранжевого градиента) */
+.logo {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 28px 32px 20px;
+  background: #ffffff;
+  border-bottom: 1px solid rgba(26, 35, 126, 0.18);
+  color: var(--color-text);
+}
+
+.logoImg {
+  width: 140px;
+  height: 140px;
+  object-fit: contain;
+  filter: drop-shadow(0 4px 16px rgba(0,0,0,0.18));
+  margin-bottom: 6px;
+}
+
+/* Круглая маска + крупный размер */
+.logoStickerFrame {
+  border-radius: 50%;
+  overflow: hidden;
+  width: min(300px, 86vw);
+  height: min(300px, 86vw);
+  margin-bottom: 14px;
+  flex-shrink: 0;
+  line-height: 0;
+  box-shadow: 0 6px 22px rgba(0, 0, 0, 0.1);
+}
+
+.logoStickerFrame .logoImg {
+  width: 100%;
+  height: 100%;
+  margin-bottom: 0;
+  object-fit: contain;
+  display: block;
+  filter: none;
+}
+
+.logoEmoji {
+  font-size: 52px;
+  margin-bottom: 8px;
+  filter: drop-shadow(0 2px 8px rgba(0,0,0,0.2));
+}
+
+.logoTitle {
+  font-size: clamp(20px, 4.8vw, 26px);
+  font-weight: 800;
+  letter-spacing: -0.3px;
+  color: #1a237e;
+  text-shadow: none;
+  text-align: center;
+  max-width: 100%;
+  line-height: 1.2;
+  text-wrap: balance;
+}
+
+.logoSub {
+  display: none;
+}
+
+.form {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  padding: 28px 32px 32px;
+}
+
+.formTitle {
+  font-size: 18px;
+  font-weight: 700;
+  color: #1a237e;
+  margin-bottom: 4px;
+}
+
+.row {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+}
+
+.switchLink {
+  font-size: 14px;
+  color: #1a237e;
+  text-align: center;
+  margin-top: 4px;
+}
+
+.switchLink a {
+  color: #1a237e;
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.switchLink a:hover {
+  text-decoration: underline;
+}
+
+:global([data-theme="dark"]) .page {
+  background: var(--color-bg);
+}
+
+:global([data-theme="dark"]) .logo {
+  background: var(--color-bg-panel);
+  border-bottom-color: var(--color-border);
+}
+
+:global([data-theme="dark"]) .logoTitle,
+:global([data-theme="dark"]) .formTitle,
+:global([data-theme="dark"]) .switchLink,
+:global([data-theme="dark"]) .switchLink a {
+  color: var(--color-text);
+}
+
+@media (max-width: 480px) {
+  .card { border-radius: var(--radius-lg); }
+  .form { padding: 24px 20px 28px; }
+  .logo { padding: 28px 20px 20px; }
+  .logoStickerFrame {
+    width: min(260px, 80vw);
+    height: min(260px, 80vw);
+    margin-bottom: 12px;
+  }
+  .row { grid-template-columns: 1fr; }
+}

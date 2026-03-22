@@ -1,0 +1,25 @@
+{
+  "name": "apidome-backend",
+  "version": "1.0.0",
+  "private": true,
+  "scripts": {
+    "dev": "bun run --watch src/index.ts",
+    "start": "bun run src/index.ts",
+    "migrate": "bun run src/db/migrate.ts"
+  },
+  "dependencies": {
+    "zod": "^3.23.8",
+    "postgres": "^3.4.4",
+    "ioredis": "^5.3.2",
+    "minio": "^8.0.1",
+    "jose": "^5.9.6",
+    "bcryptjs": "^2.4.3",
+    "web-push": "^3.6.7",
+    "multer": "^1.4.5-lts.1"
+  },
+  "devDependencies": {
+    "@types/bcryptjs": "^2.4.6",
+    "@types/web-push": "^3.6.3",
+    "bun-types": "latest"
+  }
+}

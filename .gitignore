@@ -1,0 +1,34 @@
+# Environment
+.env
+.env.local
+.env.*.local
+CREDENTIALS.txt
+
+# Node
+node_modules/
+dist/
+.vite/
+
+# Bun
+bun.lockb
+
+# OS
+.DS_Store
+Thumbs.db
+
+# IDE
+.vscode/
+.idea/
+*.swp
+
+# Docker volumes (если монтируются локально)
+postgres_data/
+redis_data/
+minio_data/
+
+# Certbot
+certbot/conf/
+certbot/www/
+
+# Logs
+*.log

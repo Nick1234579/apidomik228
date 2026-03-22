@@ -1,0 +1,84 @@
+.wrapper {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.label {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--color-text-muted);
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+}
+
+.input {
+  width: 100%;
+  padding: 12px 16px;
+  background: var(--color-bg-input);
+  border: 1.5px solid var(--color-border);
+  border-radius: var(--radius-md);
+  font-size: 15px;
+  color: var(--color-text);
+  transition: border-color var(--transition), box-shadow var(--transition);
+  outline: none;
+}
+
+.input::placeholder { color: var(--color-text-light); }
+
+.input:focus {
+  border-color: var(--color-honey);
+  box-shadow: 0 0 0 3px rgba(255, 235, 59, 0.28);
+}
+
+.input.error {
+  border-color: #e74c3c;
+}
+
+.input:focus.error {
+  box-shadow: 0 0 0 3px rgba(231,76,60,0.15);
+}
+
+.errorMsg {
+  font-size: 12px;
+  color: #e74c3c;
+}
+
+/* Вход / регистрация — как в макете: navy + светло-жёлтые поля */
+.auth .label {
+  color: #1a237e;
+}
+
+.auth .input {
+  /* Светлый «солнечный» жёлтый без оранжевого (#fff59d) */
+  background: #fff6c8;
+  border-color: #1a237e;
+}
+
+.auth .input::placeholder {
+  color: rgba(26, 35, 126, 0.45);
+}
+
+.auth .input:focus {
+  border-color: #1a237e;
+  box-shadow: 0 0 0 3px rgba(26, 35, 126, 0.18);
+}
+
+:global([data-theme="dark"]) .auth .label {
+  color: var(--color-text-muted);
+}
+
+:global([data-theme="dark"]) .auth .input {
+  background: var(--color-bg-input);
+  border-color: var(--color-border);
+  color: var(--color-text);
+}
+
+:global([data-theme="dark"]) .auth .input::placeholder {
+  color: var(--color-text-light);
+}
+
+:global([data-theme="dark"]) .auth .input:focus {
+  border-color: var(--color-honey);
+  box-shadow: 0 0 0 3px rgba(255, 235, 59, 0.2);
+}
