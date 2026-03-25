@@ -79,7 +79,7 @@ export type Message = z.infer<typeof MessageSchema>;
 export const SendMessageBodySchema = z.object({
   chatId: z.string().uuid(),
   content: z.string().min(1).max(4000).optional(),
-  replyToId: z.string().uuid().optional(),
+  replyToId: z.string().uuid().nullish(),
   type: z.enum(["text", "image"]).default("text"),
 });
 

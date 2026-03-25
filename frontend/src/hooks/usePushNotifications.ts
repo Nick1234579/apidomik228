@@ -21,9 +21,13 @@ export function usePushNotifications() {
       setPermission(Notification.permission);
     }
 
-    // Регистрируем SW
+    // Проверяем существующую подписку (SW регистрируется через vite-plugin-pwa)
     if ("serviceWorker" in navigator) {
-      navigator.serviceWorker.register("/sw.js").catch(() => {});
+      navigator.serviceWorker.ready.then((reg) => {
+        reg.pushManager.getSubscription().then((sub) => {
+          if (sub) setSubscribed(true);
+        });
+      }).catch(() => {});
     }
   }, []);
 

@@ -231,7 +231,7 @@ const DMChatScreen: React.FC<Props> = ({ navigation, route }) => {
     const prev = messages[index - 1];
     const showDate = !prev || !dayjs(item.createdAt).isSame(dayjs(prev.createdAt), 'day');
     return (
-      <>
+      <View key={item.id}>
         {showDate && (
           <View style={styles.dateSeparator}>
             <Text style={[styles.dateSeparatorText, { color: colors.textMuted, backgroundColor: colors.bgPanel }]}>
@@ -249,7 +249,7 @@ const DMChatScreen: React.FC<Props> = ({ navigation, route }) => {
           onReact={handleReact}
           onForward={handleForward}
         />
-      </>
+      </View>
     );
   };
 
@@ -287,13 +287,21 @@ const DMChatScreen: React.FC<Props> = ({ navigation, route }) => {
           styles.list,
           messages.length === 0 && styles.listEmpty,
         ]}
-        onStartReached={handleLoadMore}
-        onStartReachedThreshold={0.3}
         ListHeaderComponent={
-          loadingMore ? (
-            <View style={styles.loadMoreIndicator}>
-              <ActivityIndicator color={colors.honey} size="small" />
-            </View>
+          hasMore ? (
+            <TouchableOpacity
+              style={styles.loadMoreIndicator}
+              onPress={handleLoadMore}
+              disabled={loadingMore}
+            >
+              {loadingMore ? (
+                <ActivityIndicator color={colors.honey} size="small" />
+              ) : (
+                <Text style={{ color: colors.honey, fontSize: 13, fontWeight: '600' }}>
+                  Загрузить ещё ↑
+                </Text>
+              )}
+            </TouchableOpacity>
           ) : null
         }
         ListEmptyComponent={
@@ -307,7 +315,11 @@ const DMChatScreen: React.FC<Props> = ({ navigation, route }) => {
             </Text>
           </View>
         }
-        maintainVisibleContentPosition={{ minIndexForVisible: 0 }}
+        onContentSizeChange={() => {
+          if (!loadingMore && messages.length > 0) {
+            flatListRef.current?.scrollToEnd({ animated: false });
+          }
+        }}
       />
 
       {typingActive && (

@@ -8,6 +8,7 @@ export interface User {
   avatarUrl: string | null;
   role: 'owner' | 'moderator' | 'member';
   bio: string | null;
+  status: 'active' | 'banned';
   createdAt: string;
 }
 

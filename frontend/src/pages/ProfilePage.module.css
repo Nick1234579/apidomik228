@@ -144,4 +144,12 @@
   .section { padding: 16px; }
   .name { font-size: 18px; }
   .row { grid-template-columns: 1fr; }
+  .textarea { font-size: 16px; }
+
+  /* Больше зона нажатия на кнопку аватарки */
+  .avatarEditBtn {
+    width: 36px;
+    height: 36px;
+    font-size: 16px;
+  }
 }

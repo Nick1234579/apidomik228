@@ -130,7 +130,14 @@ export async function getMessages(
 }
 
 export async function sendMessage(payload: SendMessagePayload): Promise<Message> {
-  const res = await apiClient.post<{ ok: boolean; data: RawMessage }>('/api/messages', payload);
+  // Убираем null поля — бэкенд принимает undefined (optional), но не null
+  const body: Record<string, unknown> = {
+    chatId: payload.chatId,
+    content: payload.content,
+    type: payload.type ?? 'text',
+  };
+  if (payload.replyToId) body.replyToId = payload.replyToId;
+  const res = await apiClient.post<{ ok: boolean; data: RawMessage }>('/api/messages', body);
   return normalizeMessage(res.data.data);
 }
 

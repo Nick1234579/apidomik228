@@ -11,6 +11,7 @@ import UsersScreen from '../screens/UsersScreen';
 import ProfileScreen from '../screens/ProfileScreen';
 import DMChatScreen from '../screens/DMChatScreen';
 import UserProfileScreen from '../screens/UserProfileScreen';
+import AdminScreen from '../screens/AdminScreen';
 import { useTheme } from '../theme/useTheme';
 
 // Root stack types (modal screens on top of tabs)
@@ -24,6 +25,7 @@ export type RootStackParamList = {
   UserProfile: {
     userId: string;
   };
+  Admin: undefined;
 };
 
 // Tab types
@@ -233,6 +235,11 @@ const AppNavigator: React.FC = () => {
         name="UserProfile"
         component={UserProfileScreen}
         options={{ title: 'Профиль' }}
+      />
+      <RootStack.Screen
+        name="Admin"
+        component={AdminScreen}
+        options={{ title: 'Админ-панель' }}
       />
     </RootStack.Navigator>
   );

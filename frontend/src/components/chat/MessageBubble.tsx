@@ -102,6 +102,7 @@ export function MessageBubble({
   const fullTime = dayjs(message.createdAt).format("D MMMM YYYY, HH:mm");
   const role = message.senderRole;
   const imgSrc = message.imageUrl ?? (message.type === "image" ? message.content : null);
+  const isSticker = !!(imgSrc && imgSrc.startsWith("/brand/sticker"));
   const reactions = message.reactions ?? [];
 
   const handleReact = async (emoji: string) => {
@@ -203,8 +204,8 @@ export function MessageBubble({
               <img
                 src={imgSrc}
                 alt="Изображение"
-                className={styles.messageImage}
-                onClick={(e) => {
+                className={isSticker ? styles.stickerImage : styles.messageImage}
+                onClick={isSticker ? undefined : (e) => {
                   e.stopPropagation();
                   onImageClick?.(imgSrc);
                 }}

@@ -4,10 +4,14 @@ import styles from "./StickerPicker.module.css";
 
 const STICKERS = [
   { src: "/brand/sticker1.jpg", label: "На здоровье!" },
-  { src: "/brand/sticker2.jpg", label: "Будьте здоровы!" },
-  { src: "/brand/sticker3.jpg", label: "Заказ принят!" },
-  { src: "/brand/sticker4.jpg", label: "Искренне благодарю!" },
-  { src: "/brand/sticker5.jpg", label: "Благодарю!" },
+  { src: "/brand/sticker2.jpg", label: "Выздоравливайте!" },
+  { src: "/brand/sticker3.jpg", label: "Заказ принят, спасибо!" },
+  { src: "/brand/sticker4.jpg", label: "Спокойной ночи!" },
+  { src: "/brand/sticker7.jpg", label: "Появятся вопросы — пишите!" },
+  { src: "/brand/sticker8.jpg", label: "Дозаказ принят, спасибо!" },
+  { src: "/brand/sticker9.jpg", label: "Пчёлка на цветке" },
+  { src: "/brand/sticker11.jpg", label: "Пчёлка с сердечками" },
+  { src: "/brand/sticker12.jpg", label: "Искренне благодарю!" },
 ];
 
 const PANEL_W = 280;

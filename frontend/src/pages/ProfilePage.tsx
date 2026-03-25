@@ -121,22 +121,35 @@ export default function ProfilePage() {
             <div className={styles.section}>
               <div className={styles.sectionHeader}>
                 <h3>🔔 Уведомления</h3>
-                {push.permission === "granted" ? (
-                  push.subscribed ? (
-                    <Button size="sm" variant="ghost" onClick={push.unsubscribe}>Отключить</Button>
-                  ) : (
-                    <Button size="sm" variant="secondary" onClick={push.subscribe}>Включить</Button>
-                  )
-                ) : push.permission === "denied" ? (
-                  <span style={{ fontSize: 12, color: "var(--color-text-muted)" }}>Заблокированы в браузере</span>
+                {push.permission === "granted" && push.subscribed ? (
+                  <Button size="sm" variant="ghost" onClick={push.unsubscribe}>
+                    Отключить
+                  </Button>
                 ) : (
-                  <Button size="sm" onClick={push.subscribe}>🔔 Включить уведомления</Button>
+                  <Button
+                    size="sm"
+                    onClick={() => {
+                      if (push.permission === "denied") {
+                        toast("Уведомления заблокированы браузером.\nНажмите на ⓘ слева от адреса сайта → Настройки сайта → Уведомления → Разрешить, затем обновите страницу", {
+                          icon: "🔔",
+                          duration: 6000,
+                          id: "push-denied",
+                        });
+                      } else {
+                        push.subscribe();
+                      }
+                    }}
+                  >
+                    🔔 Включить уведомления
+                  </Button>
                 )}
               </div>
               <p style={{ fontSize: 13, color: "var(--color-text-muted)", margin: "4px 0 0" }}>
                 {push.permission === "granted" && push.subscribed
-                  ? "Уведомления включены — вы получите сообщение даже когда приложение закрыто"
-                  : "Получайте уведомления о новых сообщениях"}
+                  ? "✅ Уведомления включены — вы получите сообщение даже когда приложение закрыто"
+                  : push.permission === "denied"
+                    ? "⚠️ Уведомления заблокированы — нажмите ⓘ слева от адреса → Настройки сайта → Разрешить"
+                    : "Получайте уведомления о новых сообщениях"}
               </p>
             </div>
           )}

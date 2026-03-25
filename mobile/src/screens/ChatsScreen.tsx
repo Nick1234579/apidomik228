@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useRef } from 'react';
 import {
   View,
   FlatList,
@@ -7,20 +7,24 @@ import {
   StyleSheet,
   RefreshControl,
   TextInput,
+  Alert,
+  Animated,
 } from 'react-native';
+import { Swipeable } from 'react-native-gesture-handler';
 import { Ionicons } from '@expo/vector-icons';
-import { useQuery } from '@tanstack/react-query';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import type { CompositeNavigationProp } from '@react-navigation/native';
 import type { BottomTabNavigationProp } from '@react-navigation/bottom-tabs';
 import dayjs from 'dayjs';
 import 'dayjs/locale/ru';
-import { getChats } from '../api/chats';
+import { getChats, leaveChat } from '../api/chats';
 import type { Chat } from '../api/chats';
 import { useAuthStore } from '../stores/authStore';
 import Avatar from '../components/Avatar';
 import { ChatItemSkeleton } from '../components/SkeletonLoader';
 import { useTheme } from '../theme/useTheme';
+import { getErrorMessage } from '../api/client';
 import type { MainTabParamList } from '../navigation/AppNavigator';
 import type { RootStackParamList } from '../navigation/AppNavigator';
 
@@ -37,6 +41,41 @@ const ChatsScreen: React.FC<Props> = ({ navigation }) => {
   const { user } = useAuthStore();
   const { colors } = useTheme();
   const [searchText, setSearchText] = useState('');
+  const qc = useQueryClient();
+  const swipeableRefs = useRef<Map<string, Swipeable>>(new Map());
+
+  const handleDeleteChat = (chat: Chat) => {
+    const other = getOtherParticipant(chat);
+    const name = other ? `${other.firstName} ${other.lastName}` : 'этот чат';
+    Alert.alert('Удалить переписку', `Удалить переписку с ${name}?`, [
+      { text: 'Отмена', style: 'cancel', onPress: () => swipeableRefs.current.get(chat.id)?.close() },
+      {
+        text: 'Удалить',
+        style: 'destructive',
+        onPress: async () => {
+          try {
+            await leaveChat(chat.id);
+            qc.invalidateQueries({ queryKey: ['chats'] });
+          } catch (err) {
+            Alert.alert('Ошибка', getErrorMessage(err));
+          }
+        },
+      },
+    ]);
+  };
+
+  const renderRightActions = (chat: Chat) => (
+    _progress: Animated.AnimatedInterpolation<number>,
+    _dragX: Animated.AnimatedInterpolation<number>
+  ) => (
+    <TouchableOpacity
+      style={[styles.deleteAction, { backgroundColor: colors.error }]}
+      onPress={() => handleDeleteChat(chat)}
+    >
+      <Ionicons name="trash-outline" size={22} color="#fff" />
+      <Text style={styles.deleteActionText}>Удалить</Text>
+    </TouchableOpacity>
+  );
 
   const { data: chats, isLoading, error, refetch, isRefetching } = useQuery({
     queryKey: ['chats'],
@@ -77,52 +116,58 @@ const ChatsScreen: React.FC<Props> = ({ navigation }) => {
     const unread = item.unreadCount ?? 0;
 
     return (
-      <TouchableOpacity
-        style={[
-          styles.chatItem,
-          { backgroundColor: colors.bg, borderBottomColor: colors.border },
-        ]}
-        onPress={() =>
-          (navigation as NativeStackNavigationProp<RootStackParamList>).navigate('DMChat', {
-            chatId: item.id,
-            userId: other?.id ?? '',
-            userName: other ? `${other.firstName} ${other.lastName}` : 'Чат',
-          })
-        }
-        activeOpacity={0.7}
+      <Swipeable
+        ref={(ref) => { if (ref) swipeableRefs.current.set(item.id, ref); }}
+        renderRightActions={renderRightActions(item)}
+        overshootRight={false}
       >
-        <Avatar
-          uri={other?.avatarUrl}
-          firstName={other?.firstName}
-          lastName={other?.lastName}
-          size={52}
-        />
-        <View style={styles.chatInfo}>
-          <View style={styles.chatHeader}>
-            <Text style={[styles.chatName, { color: colors.text }, unread > 0 && styles.chatNameBold]} numberOfLines={1}>
-              {other ? `${other.firstName} ${other.lastName}` : 'Чат'}
-            </Text>
-            <Text style={[styles.chatTime, { color: unread > 0 ? colors.honey : colors.textMuted }]}>
-              {timeStr}
-            </Text>
+        <TouchableOpacity
+          style={[
+            styles.chatItem,
+            { backgroundColor: colors.bg, borderBottomColor: colors.border },
+          ]}
+          onPress={() =>
+            (navigation as NativeStackNavigationProp<RootStackParamList>).navigate('DMChat', {
+              chatId: item.id,
+              userId: other?.id ?? '',
+              userName: other ? `${other.firstName} ${other.lastName}` : 'Чат',
+            })
+          }
+          activeOpacity={0.7}
+        >
+          <Avatar
+            uri={other?.avatarUrl}
+            firstName={other?.firstName}
+            lastName={other?.lastName}
+            size={52}
+          />
+          <View style={styles.chatInfo}>
+            <View style={styles.chatHeader}>
+              <Text style={[styles.chatName, { color: colors.text }, unread > 0 && styles.chatNameBold]} numberOfLines={1}>
+                {other ? `${other.firstName} ${other.lastName}` : 'Чат'}
+              </Text>
+              <Text style={[styles.chatTime, { color: unread > 0 ? colors.honey : colors.textMuted }]}>
+                {timeStr}
+              </Text>
+            </View>
+            <View style={styles.chatFooter}>
+              <Text
+                style={[styles.chatPreview, { color: unread > 0 ? colors.text : colors.textMuted }]}
+                numberOfLines={1}
+              >
+                {preview}
+              </Text>
+              {unread > 0 && (
+                <View style={[styles.unreadBadge, { backgroundColor: colors.honey }]}>
+                  <Text style={styles.unreadCount}>
+                    {unread > 99 ? '99+' : unread}
+                  </Text>
+                </View>
+              )}
+            </View>
           </View>
-          <View style={styles.chatFooter}>
-            <Text
-              style={[styles.chatPreview, { color: unread > 0 ? colors.text : colors.textMuted }]}
-              numberOfLines={1}
-            >
-              {preview}
-            </Text>
-            {unread > 0 && (
-              <View style={[styles.unreadBadge, { backgroundColor: colors.honey }]}>
-                <Text style={styles.unreadCount}>
-                  {unread > 99 ? '99+' : unread}
-                </Text>
-              </View>
-            )}
-          </View>
-        </View>
-      </TouchableOpacity>
+        </TouchableOpacity>
+      </Swipeable>
     );
   };
 
@@ -310,6 +355,18 @@ const styles = StyleSheet.create({
   retryText: {
     color: '#fff',
     fontWeight: '600',
+  },
+  deleteAction: {
+    justifyContent: 'center',
+    alignItems: 'center',
+    width: 80,
+    paddingHorizontal: 8,
+  },
+  deleteActionText: {
+    color: '#fff',
+    fontSize: 11,
+    fontWeight: '600',
+    marginTop: 2,
   },
 });
 

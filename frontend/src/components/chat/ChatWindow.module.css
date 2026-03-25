@@ -30,6 +30,7 @@
 .headerTitle {
   font-size: 16px;
   font-weight: 700;
+  color: #1a237e;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -341,8 +342,8 @@
   }
 
   .uploadBtn {
-    width: 40px;
-    height: 40px;
+    width: 44px;
+    height: 44px;
     font-size: 18px;
   }
 

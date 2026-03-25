@@ -49,3 +49,34 @@ export async function getOnlineCount(): Promise<number> {
   const res = await apiClient.get<{ ok: boolean; data: { count: number } }>('/api/online');
   return res.data.data.count;
 }
+
+// ===== Admin API =====
+
+export interface AdminStats {
+  totalMessages: number;
+  messagesToday: number;
+  activeUsersToday: number;
+}
+
+export async function getAdminStats(): Promise<AdminStats> {
+  const res = await apiClient.get<{ ok: boolean; data: AdminStats }>('/api/admin/stats');
+  return res.data.data;
+}
+
+export async function banUser(userId: string, reason?: string): Promise<void> {
+  await apiClient.post('/api/users/ban', { userId, reason });
+}
+
+export async function unbanUser(userId: string): Promise<void> {
+  await apiClient.post('/api/users/unban', { userId });
+}
+
+export async function updateUserRole(userId: string, role: string): Promise<void> {
+  await apiClient.patch('/api/users/role', { userId, role });
+}
+
+// ===== Account =====
+
+export async function deleteAccount(): Promise<void> {
+  await apiClient.delete('/api/auth/account');
+}

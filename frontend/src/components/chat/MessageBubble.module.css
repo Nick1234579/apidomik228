@@ -120,9 +120,20 @@
   min-width: 0;
   width: auto;
   height: auto;
-  max-height: 260px;
+  max-height: 360px;
   border-radius: 10px;
   cursor: zoom-in;
+  display: block;
+  object-fit: contain;
+}
+
+.stickerImage {
+  max-width: min(100%, 220px);
+  min-width: 0;
+  width: 220px;
+  height: auto;
+  border-radius: 10px;
+  cursor: default;
   display: block;
   object-fit: contain;
 }
@@ -160,7 +171,9 @@
   z-index: 5;
 }
 
-.time:hover .timeTooltip { display: block; }
+@media (hover: hover) {
+  .time:hover .timeTooltip { display: block; }
+}
 
 .check { color: var(--color-honey-dark); }
 .checkDouble { color: var(--color-honey-dark); letter-spacing: -3px; }
@@ -281,5 +294,6 @@
 @media (max-width: 768px) {
   .bubbleWrap { max-width: 85%; }
   .messageImage { max-width: 220px; max-height: 260px; }
+  .stickerImage { max-width: 160px; width: 160px; }
   .bubbleStack { gap: 6px; }
 }

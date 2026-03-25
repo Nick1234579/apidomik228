@@ -2,7 +2,9 @@ import { useEffect, useRef, useCallback } from "react";
 import type { WsEvent } from "@/types";
 import { useChatStore } from "@/stores/chatStore";
 
-const WS_URL = import.meta.env["VITE_WS_URL"] ?? "ws://localhost/ws";
+// Динамический WS URL — берём хост из текущей страницы
+const WS_URL = import.meta.env["VITE_WS_URL"] ||
+  `${window.location.protocol === "https:" ? "wss:" : "ws:"}//${window.location.host}/ws`;
 
 // Глобальный синглтон WS — не пересоздаётся при навигации
 let globalWs: WebSocket | null = null;

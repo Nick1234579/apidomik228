@@ -68,6 +68,42 @@ export async function getOrCreateDirect(userId: string): Promise<{ id: string }>
   const res = await apiClient.get<{ ok: boolean; data: { chatId: string } }>(
     `/api/users/direct/${userId}`
   );
-  // Backend returns { chatId }, normalise to { id }
   return { id: res.data.data.chatId };
+}
+
+// ===== Group Chat API =====
+
+export async function createGroup(name: string, memberIds: string[]): Promise<{ chatId: string }> {
+  const res = await apiClient.post<{ ok: boolean; data: { chatId: string } }>('/api/chats', {
+    name,
+    memberIds,
+  });
+  return res.data.data;
+}
+
+export async function deleteGroup(chatId: string): Promise<void> {
+  await apiClient.delete(`/api/chats/${chatId}`);
+}
+
+export async function leaveChat(chatId: string): Promise<void> {
+  await apiClient.delete(`/api/chats/${chatId}/leave`);
+}
+
+export interface GroupMember {
+  id: string;
+  firstName: string;
+  lastName: string;
+  avatarUrl: string | null;
+  role: string;
+}
+
+export async function getGroupMembers(chatId: string): Promise<GroupMember[]> {
+  const res = await apiClient.get<{ ok: boolean; data: GroupMember[] }>(
+    `/api/chats/${chatId}/members`
+  );
+  return res.data.data;
+}
+
+export async function removeGroupMember(chatId: string, userId: string): Promise<void> {
+  await apiClient.delete(`/api/chats/${chatId}/members/${userId}`);
 }

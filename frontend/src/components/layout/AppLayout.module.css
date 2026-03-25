@@ -35,7 +35,7 @@
 .sidebarTitle {
   font-size: 18px;
   font-weight: 800;
-  color: #2d2d2d;
+  color: #1a237e;
   letter-spacing: -0.3px;
 }
 
@@ -73,7 +73,8 @@
   font-weight: 600;
 }
 
-.navIcon { font-size: 18px; flex-shrink: 0; }
+.navIcon { font-size: 18px; flex-shrink: 0; display: inline-flex; align-items: center; }
+.navIconImg { width: 20px; height: 20px; object-fit: contain; }
 
 .navSection {
   font-size: 10px;
@@ -211,9 +212,14 @@
     color: #2d2d2d;
     font-size: 22px;
     cursor: pointer;
-    padding: 2px 6px;
-    border-radius: 6px;
+    padding: 10px 12px;
+    border-radius: 8px;
     flex-shrink: 0;
+    min-width: 44px;
+    min-height: 44px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
   }
 
   .menuBtn:active { background: rgba(255,255,255,0.2); }

@@ -99,21 +99,26 @@ function Lightbox({ src, onClose }: { src: string; onClose: () => void }) {
       cursor: "zoom-out", padding: 20,
     }}>
       <img src={src} alt="" style={{ maxWidth: "100%", maxHeight: "100%", borderRadius: 8, objectFit: "contain" }} onClick={(e) => e.stopPropagation()} />
-      {/* Кнопка скачивания */}
+      {/* Кнопка скачивания — safe-area для нотча */}
       <button onClick={handleDownload} style={{
-        position: "fixed", top: 16, left: 20, background: "rgba(255,255,255,0.2)",
+        position: "fixed", top: "max(16px, env(safe-area-inset-top, 16px))", left: 20,
+        background: "rgba(255,255,255,0.2)", backdropFilter: "blur(8px)",
         border: "none", color: "#fff", fontSize: 22, cursor: "pointer",
-        borderRadius: 8, padding: "6px 14px", lineHeight: 1,
+        borderRadius: 10, padding: "10px 16px", lineHeight: 1,
         display: "flex", alignItems: "center", gap: 6,
+        minHeight: 44, minWidth: 44,
       }}>
         <span>⬇</span>
         <span style={{ fontSize: 14 }}>Сохранить</span>
       </button>
-      {/* Кнопка закрытия */}
+      {/* Кнопка закрытия — safe-area для нотча */}
       <button onClick={onClose} style={{
-        position: "fixed", top: 16, right: 20, background: "rgba(255,255,255,0.2)",
+        position: "fixed", top: "max(16px, env(safe-area-inset-top, 16px))", right: 20,
+        background: "rgba(255,255,255,0.2)", backdropFilter: "blur(8px)",
         border: "none", color: "#fff", fontSize: 28, cursor: "pointer",
-        borderRadius: 8, padding: "2px 10px", lineHeight: 1,
+        borderRadius: 10, padding: "8px 14px", lineHeight: 1,
+        minHeight: 44, minWidth: 44,
+        display: "flex", alignItems: "center", justifyContent: "center",
       }}>✕</button>
     </div>
   );
@@ -126,7 +131,7 @@ export function ChatWindow({
   dmPartner,
 }: ChatWindowProps) {
   const user = useAuthStore((s) => s.user);
-  const { messages, setMessages, prependMessages, addMessage, updateMessage, updateReactions, typingUsers } = useChatStore();
+  const { messages, setMessages, prependMessages, addMessage, deleteMessage, updateMessage, updateReactions, typingUsers } = useChatStore();
   const chatMessages = messages[chatId] ?? [];
   const qc = useQueryClient();
 
@@ -308,9 +313,13 @@ export function ChatWindow({
     onError: (e: Error) => toast.error(e.message),
   });
 
-  // Удаление
+  // Удаление — сразу обновляем UI + через WS для других клиентов
   const deleteMutation = useMutation({
     mutationFn: messagesApi.deleteMessage,
+    onSuccess: (_data, messageId) => {
+      deleteMessage(messageId, chatId);
+      qc.invalidateQueries({ queryKey: ["messages", chatId] });
+    },
     onError: (e: Error) => toast.error(e.message),
   });
 

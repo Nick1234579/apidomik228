@@ -107,11 +107,11 @@ export function AppLayout({ children }: AppLayoutProps) {
   const groupUnread = unread[GROUP_CHAT_ID] ?? 0;
 
   const navItems = [
-    { to: "/", icon: "💬", label: "Общий чат", exact: true, chatId: GROUP_CHAT_ID },
+    { to: "/", icon: "beehive", label: "Общий чат", exact: true, chatId: GROUP_CHAT_ID },
     { to: "/users", icon: "🐝", label: "Участники" },
-    { to: "/profile", icon: "👤", label: "Мой профиль" },
+    { to: "/profile", icon: "honeycomb", label: "Мой профиль" },
     ...(user.role === "owner" || user.role === "moderator"
-      ? [{ to: "/admin", icon: "🛡️", label: "Модерация" }]
+      ? [{ to: "/admin", icon: "honey-dipper", label: "Модерация" }]
       : []),
   ];
 
@@ -152,7 +152,57 @@ export function AppLayout({ children }: AppLayoutProps) {
                 }
                 onClick={() => setSidebarOpen(false)}
               >
-                <span className={styles.navIcon}>{item.icon}</span>
+                <span className={styles.navIcon}>
+                  {item.icon === "beehive" ? (
+                    <svg width="20" height="20" viewBox="0 0 512 512" xmlns="http://www.w3.org/2000/svg">
+                      {/* Улей — корпус */}
+                      <rect x="80" y="120" width="220" height="300" rx="12" fill="#c47a2a"/>
+                      <rect x="90" y="130" width="200" height="68" rx="8" fill="#b56920"/>
+                      <rect x="90" y="206" width="200" height="68" rx="8" fill="#b56920"/>
+                      <rect x="90" y="282" width="200" height="68" rx="8" fill="#b56920"/>
+                      <rect x="90" y="358" width="200" height="52" rx="8" fill="#b56920"/>
+                      {/* Ручки */}
+                      <rect x="160" y="155" width="60" height="14" rx="7" fill="#8b5e3c"/>
+                      <rect x="160" y="231" width="60" height="14" rx="7" fill="#8b5e3c"/>
+                      <rect x="160" y="307" width="60" height="14" rx="7" fill="#8b5e3c"/>
+                      <rect x="160" y="375" width="60" height="14" rx="7" fill="#8b5e3c"/>
+                      {/* Крыша */}
+                      <polygon points="190,40 60,120 320,120" fill="#f0c8a0"/>
+                      <circle cx="190" cy="80" r="14" fill="#d4956a"/>
+                      {/* Ножки */}
+                      <rect x="100" y="420" width="16" height="30" rx="4" fill="#6b4226"/>
+                      <rect x="264" y="420" width="16" height="30" rx="4" fill="#6b4226"/>
+                      {/* Соты справа */}
+                      <polygon points="380,280 410,263 440,280 440,314 410,331 380,314" fill="#f5a623" stroke="#2d2d2d" strokeWidth="10"/>
+                      <polygon points="380,280 410,263 440,280 440,314 410,331 380,314" fill="none" stroke="#2d2d2d" strokeWidth="10"/>
+                      <polygon points="395,290 410,282 425,290 425,305 410,313 395,305" fill="#fdd044"/>
+                      <polygon points="430,330 460,313 490,330 490,364 460,381 430,364" fill="#e8941a" stroke="#2d2d2d" strokeWidth="10"/>
+                      <polygon points="445,340 460,332 475,340 475,355 460,363 445,355" fill="#fdd044"/>
+                      <polygon points="350,340 380,323 410,340 410,374 380,391 350,374" fill="#e8941a" stroke="#2d2d2d" strokeWidth="10"/>
+                      <polygon points="365,350 380,342 395,350 395,365 380,373 365,365" fill="#fdd044"/>
+                      {/* Сигнал Wi-Fi */}
+                      <path d="M360,120 Q380,90 400,120" fill="none" stroke="#2d2d2d" strokeWidth="10" strokeLinecap="round"/>
+                      <path d="M345,100 Q380,60 415,100" fill="none" stroke="#2d2d2d" strokeWidth="10" strokeLinecap="round"/>
+                    </svg>
+                  ) : item.icon === "honeycomb" ? (
+                    <svg width="20" height="20" viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg">
+                      <polygon points="50,2 93,27 93,73 50,98 7,73 7,27" fill="#e8941a"/>
+                      <polygon points="50,12 83,32 83,68 50,88 17,68 17,32" fill="#f5b731"/>
+                      <polygon points="50,22 73,37 73,63 50,78 27,63 27,37" fill="#fdd044"/>
+                      <ellipse cx="40" cy="40" rx="6" ry="10" fill="#fde08a" opacity="0.6" transform="rotate(-20 40 40)"/>
+                    </svg>
+                  ) : item.icon === "honey-dipper" ? (
+                    <svg width="20" height="20" viewBox="0 0 512 512" xmlns="http://www.w3.org/2000/svg">
+                      <line x1="100" y1="412" x2="240" y2="272" stroke="#f0c08a" strokeWidth="38" strokeLinecap="round"/>
+                      <g transform="translate(300,195) rotate(-45)">
+                        <rect x="-55" y="-90" width="110" height="36" rx="18" fill="#f5cd5e" stroke="#2d2d2d" strokeWidth="12"/>
+                        <rect x="-55" y="-45" width="110" height="36" rx="18" fill="#f0b93e" stroke="#2d2d2d" strokeWidth="12"/>
+                        <rect x="-55" y="0" width="110" height="36" rx="18" fill="#f5cd5e" stroke="#2d2d2d" strokeWidth="12"/>
+                        <rect x="-55" y="45" width="110" height="36" rx="18" fill="#f0b93e" stroke="#2d2d2d" strokeWidth="12"/>
+                      </g>
+                    </svg>
+                  ) : item.icon}
+                </span>
                 {item.label}
                 <UnreadBadge count={itemUnread} />
               </NavLink>
@@ -192,7 +242,17 @@ export function AppLayout({ children }: AppLayoutProps) {
                     onClick={() => setSidebarOpen(false)}
                     style={{ flex: 1 }}
                   >
-                    <span className={styles.navIcon}>👥</span>
+                    <span className={styles.navIcon} style={{ display: "inline-flex", alignItems: "center" }}>
+                      <svg width="20" height="20" viewBox="0 0 100 100" fill="none" xmlns="http://www.w3.org/2000/svg">
+                        <polygon points="50,2 61,8 61,20 50,26 39,20 39,8" fill="#FFD700" stroke="#333" strokeWidth="2.5"/>
+                        <polygon points="30,14 41,20 41,32 30,38 19,32 19,20" fill="#FFC107" stroke="#333" strokeWidth="2.5"/>
+                        <polygon points="70,14 81,20 81,32 70,38 59,32 59,20" fill="#FFB300" stroke="#333" strokeWidth="2.5"/>
+                        <polygon points="50,26 61,32 61,44 50,50 39,44 39,32" fill="#FFD700" stroke="#333" strokeWidth="2.5"/>
+                        <polygon points="30,38 41,44 41,56 30,62 19,56 19,44" fill="#FFC107" stroke="#333" strokeWidth="2.5"/>
+                        <polygon points="70,38 81,44 81,56 70,62 59,56 59,44" fill="#FFB300" stroke="#333" strokeWidth="2.5"/>
+                        <polygon points="50,50 61,56 61,68 50,74 39,68 39,56" fill="#FFD700" stroke="#333" strokeWidth="2.5"/>
+                      </svg>
+                    </span>
                     <span className={styles.dmName}>{g.groupName}</span>
                     <UnreadBadge count={unread[g.chatId] ?? 0} />
                   </NavLink>
@@ -335,6 +395,8 @@ export function AppLayout({ children }: AppLayoutProps) {
               background: "var(--color-bg-panel)", borderRadius: 12,
               padding: 24, width: 340, maxWidth: "90vw",
               boxShadow: "0 8px 32px rgba(0,0,0,0.2)",
+              maxHeight: "85dvh", overflowY: "auto",
+              paddingTop: "max(24px, env(safe-area-inset-top, 24px))",
             }}
           >
             <h3 style={{ margin: "0 0 16px", fontSize: 18 }}>Новая группа</h3>
@@ -348,7 +410,7 @@ export function AppLayout({ children }: AppLayoutProps) {
               }}
               style={{
                 width: "100%", padding: "10px 12px", borderRadius: 8,
-                border: "1px solid var(--color-border)", fontSize: 14,
+                border: "1px solid var(--color-border)", fontSize: 16,
                 background: "var(--color-bg-input)", color: "var(--color-text)",
                 boxSizing: "border-box",
               }}

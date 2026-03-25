@@ -137,15 +137,17 @@ const GroupChatScreen: React.FC = () => {
         replyToId: replyTo?.id ?? null,
       }),
     onSuccess: (newMsg) => {
-      setMessages((prev) => {
-        const exists = prev.some((m) => m.id === newMsg.id);
-        if (exists) return prev;
-        return [...prev, newMsg];
-      });
+      if (newMsg?.id) {
+        setMessages((prev) => {
+          if (prev.some((m) => m.id === newMsg.id)) return prev;
+          return [...prev, newMsg];
+        });
+      }
       setReplyTo(null);
       setTimeout(() => flatListRef.current?.scrollToEnd({ animated: true }), 100);
     },
-    onError: () => {
+    onError: (err) => {
+      console.log('Send error:', JSON.stringify(err, null, 2));
       Alert.alert('Ошибка', 'Не удалось отправить сообщение');
     },
   });
@@ -249,7 +251,7 @@ const GroupChatScreen: React.FC = () => {
     const showDate =
       !prev || !dayjs(item.createdAt).isSame(dayjs(prev.createdAt), 'day');
     return (
-      <>
+      <View key={item.id}>
         {showDate && (
           <View style={styles.dateSeparator}>
             <Text style={[styles.dateSeparatorText, { color: colors.textMuted, backgroundColor: colors.bgPanel }]}>
@@ -267,7 +269,7 @@ const GroupChatScreen: React.FC = () => {
           onReact={handleReact}
           onForward={handleForward}
         />
-      </>
+      </View>
     );
   };
 
@@ -339,13 +341,21 @@ const GroupChatScreen: React.FC = () => {
           styles.list,
           messages.length === 0 && styles.listEmpty,
         ]}
-        onStartReached={handleLoadMore}
-        onStartReachedThreshold={0.3}
         ListHeaderComponent={
-          loadingMore ? (
-            <View style={styles.loadMoreIndicator}>
-              <ActivityIndicator color={colors.honey} size="small" />
-            </View>
+          hasMore ? (
+            <TouchableOpacity
+              style={styles.loadMoreIndicator}
+              onPress={handleLoadMore}
+              disabled={loadingMore}
+            >
+              {loadingMore ? (
+                <ActivityIndicator color={colors.honey} size="small" />
+              ) : (
+                <Text style={{ color: colors.honey, fontSize: 13, fontWeight: '600' }}>
+                  Загрузить ещё ↑
+                </Text>
+              )}
+            </TouchableOpacity>
           ) : null
         }
         ListEmptyComponent={
@@ -357,7 +367,11 @@ const GroupChatScreen: React.FC = () => {
             </Text>
           </View>
         }
-        maintainVisibleContentPosition={{ minIndexForVisible: 0 }}
+        onContentSizeChange={() => {
+          if (!loadingMore && messages.length > 0) {
+            flatListRef.current?.scrollToEnd({ animated: false });
+          }
+        }}
         onScrollToIndexFailed={() => {}}
       />
 

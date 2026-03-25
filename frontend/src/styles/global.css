@@ -129,6 +129,12 @@ img {
 
   /* Apple HIG: минимум 44px для удобного нажатия пальцем */
   button, a { min-height: 44px; }
+
+  /* Без callout меню при долгом нажатии на кнопки */
+  button { -webkit-touch-callout: none; }
+
+  /* Все инпуты — 16px чтобы iOS не зумил при фокусе */
+  input, textarea, select { font-size: 16px; }
 }
 
 /* iOS-специфичные фиксы */

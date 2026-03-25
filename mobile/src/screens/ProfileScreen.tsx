@@ -14,14 +14,18 @@ import {
 import { useMutation } from '@tanstack/react-query';
 import * as ImagePicker from 'expo-image-picker';
 import { Ionicons } from '@expo/vector-icons';
-import { updateProfile, uploadAvatar } from '../api/users';
+import { updateProfile, uploadAvatar, deleteAccount } from '../api/users';
 import { useAuthStore } from '../stores/authStore';
+import { useNavigation } from '@react-navigation/native';
+import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
+import type { RootStackParamList } from '../navigation/AppNavigator';
 import { useThemeStore } from '../stores/themeStore';
 import Avatar from '../components/Avatar';
 import { useTheme } from '../theme/useTheme';
 import { getErrorMessage } from '../api/client';
 
 const ProfileScreen: React.FC = () => {
+  const navigation = useNavigation<NativeStackNavigationProp<RootStackParamList>>();
   const { user, setUser, logout } = useAuthStore();
   const { isDark, toggle: toggleTheme } = useThemeStore();
   const { colors } = useTheme();
@@ -275,6 +279,19 @@ const ProfileScreen: React.FC = () => {
           </View>
         </View>
 
+        {/* Админ-панель (только для owner/moderator) */}
+        {(user.role === 'owner' || user.role === 'moderator') && (
+          <View style={[styles.section, { backgroundColor: colors.bg, borderColor: colors.border }]}>
+            <TouchableOpacity
+              style={styles.logoutButton}
+              onPress={() => navigation.navigate('Admin' as any)}
+            >
+              <Ionicons name="shield-checkmark-outline" size={20} color={colors.honey} />
+              <Text style={[styles.logoutText, { color: colors.honey }]}>Админ-панель</Text>
+            </TouchableOpacity>
+          </View>
+        )}
+
         {/* Выход */}
         <View style={[styles.section, { backgroundColor: colors.bg, borderColor: colors.border }]}>
           <TouchableOpacity style={styles.logoutButton} onPress={handleLogout}>
@@ -282,6 +299,53 @@ const ProfileScreen: React.FC = () => {
             <Text style={[styles.logoutText, { color: colors.error }]}>Выйти из аккаунта</Text>
           </TouchableOpacity>
         </View>
+
+        {/* Удаление аккаунта (не для owner) */}
+        {user.role !== 'owner' && (
+          <View style={[styles.section, { backgroundColor: colors.bg, borderColor: colors.border }]}>
+            <TouchableOpacity
+              style={styles.logoutButton}
+              onPress={() => {
+                Alert.alert(
+                  'Удаление аккаунта',
+                  'Вы уверены? Это действие нельзя отменить. Все данные будут удалены.',
+                  [
+                    { text: 'Отмена', style: 'cancel' },
+                    {
+                      text: 'Удалить навсегда',
+                      style: 'destructive',
+                      onPress: () => {
+                        Alert.alert(
+                          'Последнее предупреждение',
+                          'Аккаунт будет удалён безвозвратно. Вы точно хотите продолжить?',
+                          [
+                            { text: 'Нет, оставить', style: 'cancel' },
+                            {
+                              text: 'Удалить',
+                              style: 'destructive',
+                              onPress: async () => {
+                                try {
+                                  await deleteAccount();
+                                  Alert.alert('Готово', 'Аккаунт удалён');
+                                  logout();
+                                } catch (err) {
+                                  Alert.alert('Ошибка', getErrorMessage(err));
+                                }
+                              },
+                            },
+                          ]
+                        );
+                      },
+                    },
+                  ]
+                );
+              }}
+            >
+              <Ionicons name="trash-outline" size={20} color="#c62828" />
+              <Text style={[styles.logoutText, { color: '#c62828' }]}>Удалить аккаунт</Text>
+            </TouchableOpacity>
+          </View>
+        )}
       </ScrollView>
     </SafeAreaView>
   );
