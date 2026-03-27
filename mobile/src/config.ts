@@ -24,7 +24,7 @@
 // ====================================================
 
 // ← ИЗМЕНИТЕ ЭТО НА IP ВАШЕГО КОМПЬЮТЕРА (см. инструкцию выше)
-const LOCAL_IP = '192.168.0.10'; // Пример: '192.168.1.100'
+const LOCAL_IP = '192.168.31.126';
 const LOCAL_PORT = 3000;
 
 // Установите true для использования продакшн сервера (VDS/VPS)
@@ -46,19 +46,19 @@ export const GROUP_CHAT_ID = '00000000-0000-0000-0000-000000000001';
 // Цвета оставлены для обратной совместимости.
 // Используйте useTheme() из src/theme/useTheme.ts для поддержки тёмной темы.
 export const COLORS = {
-  primary: '#F5A623',
-  primaryDark: '#E8951F',
-  primaryLight: '#FFF3DC',
+  primary: '#F5D630',
+  primaryDark: '#E0BF1A',
+  primaryLight: '#FFFBE8',
   white: '#FFFFFF',
-  background: '#FFF9F0',
+  background: '#FFFFFF',
   surface: '#FFFFFF',
-  border: '#E8E0D5',
+  border: '#F5E6A3',
   text: '#1A1A1A',
-  textSecondary: '#7A7A7A',
-  textLight: '#AAAAAA',
+  textSecondary: '#6B6B6B',
+  textLight: '#9E9E9E',
   error: '#E53E3E',
   success: '#38A169',
-  ownMessage: '#F5A623',
+  ownMessage: '#F5D630',
   otherMessage: '#FFFFFF',
-  inputBackground: '#F5F5F5',
+  inputBackground: '#FFF8E1',
 };

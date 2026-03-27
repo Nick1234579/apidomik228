@@ -13,6 +13,8 @@ import * as ImagePicker from 'expo-image-picker';
 import { useTheme } from '../theme/useTheme';
 import type { Message } from '../api/messages';
 import StickerPicker from './StickerPicker';
+import EmojiPicker from './EmojiPicker';
+import { compressImage } from '../utils/compressImage';
 
 export interface MessageInputHandle {
   setText: (text: string) => void;
@@ -48,6 +50,7 @@ const MessageInput = forwardRef<MessageInputHandle, MessageInputProps>(
     const [sending, setSending] = useState(false);
     const [uploading, setUploading] = useState(false);
     const [stickerPickerVisible, setStickerPickerVisible] = useState(false);
+    const [emojiPickerVisible, setEmojiPickerVisible] = useState(false);
     const inputRef = useRef<TextInput>(null);
 
     useImperativeHandle(ref, () => ({
@@ -94,7 +97,8 @@ const MessageInput = forwardRef<MessageInputHandle, MessageInputProps>(
 
       setUploading(true);
       try {
-        const url = await onUploadImage(result.assets[0].uri);
+        const compressed = await compressImage(result.assets[0].uri);
+        const url = await onUploadImage(compressed);
         await onSend(url, 'image');
       } catch {
         Alert.alert('Ошибка', 'Не удалось загрузить изображение');
@@ -119,7 +123,8 @@ const MessageInput = forwardRef<MessageInputHandle, MessageInputProps>(
 
       setUploading(true);
       try {
-        const url = await onUploadImage(result.assets[0].uri);
+        const compressed = await compressImage(result.assets[0].uri);
+        const url = await onUploadImage(compressed);
         await onSend(url, 'image');
       } catch {
         Alert.alert('Ошибка', 'Не удалось загрузить фото');
@@ -185,7 +190,7 @@ const MessageInput = forwardRef<MessageInputHandle, MessageInputProps>(
             style={styles.iconButton}
             disabled={isDisabled}
           >
-            <Ionicons name="image-outline" size={24} color={colors.textMuted} />
+            <Ionicons name="image-outline" size={28} color={colors.textMuted} />
           </TouchableOpacity>
 
           {/* Кнопка камеры */}
@@ -194,7 +199,7 @@ const MessageInput = forwardRef<MessageInputHandle, MessageInputProps>(
             style={styles.iconButton}
             disabled={isDisabled}
           >
-            <Ionicons name="camera-outline" size={24} color={colors.textMuted} />
+            <Ionicons name="camera-outline" size={28} color={colors.textMuted} />
           </TouchableOpacity>
 
           {/* Кнопка стикеров (только вне режима редактирования) */}
@@ -207,6 +212,15 @@ const MessageInput = forwardRef<MessageInputHandle, MessageInputProps>(
               <Text style={styles.stickerButtonText}>🐝</Text>
             </TouchableOpacity>
           )}
+
+          {/* Кнопка эмодзи */}
+          <TouchableOpacity
+            onPress={() => setEmojiPickerVisible(true)}
+            style={styles.iconButton}
+            disabled={isDisabled}
+          >
+            <Text style={styles.stickerButtonText}>😀</Text>
+          </TouchableOpacity>
 
           {/* Поле ввода */}
           <TextInput
@@ -242,7 +256,7 @@ const MessageInput = forwardRef<MessageInputHandle, MessageInputProps>(
             >
               <Ionicons
                 name={editingMessage ? 'checkmark' : 'send'}
-                size={20}
+                size={22}
                 color="#fff"
               />
             </TouchableOpacity>
@@ -254,6 +268,13 @@ const MessageInput = forwardRef<MessageInputHandle, MessageInputProps>(
           visible={stickerPickerVisible}
           onClose={() => setStickerPickerVisible(false)}
           onStickerSend={handleStickerSend}
+        />
+
+        {/* Пикер эмодзи */}
+        <EmojiPicker
+          visible={emojiPickerVisible}
+          onClose={() => setEmojiPickerVisible(false)}
+          onSelect={(emoji) => setText((prev) => prev + emoji)}
         />
       </View>
     );
@@ -321,31 +342,31 @@ const styles = StyleSheet.create({
     alignItems: 'flex-end',
     paddingHorizontal: 8,
     paddingVertical: 8,
-    gap: 4,
+    gap: 6,
   },
   iconButton: {
-    width: 36,
-    height: 36,
+    width: 44,
+    height: 44,
     alignItems: 'center',
     justifyContent: 'center',
-    borderRadius: 18,
+    borderRadius: 22,
   },
   stickerButtonText: {
-    fontSize: 22,
+    fontSize: 26,
   },
   input: {
     flex: 1,
-    borderRadius: 20,
-    paddingHorizontal: 14,
-    paddingVertical: 8,
-    fontSize: 15,
+    borderRadius: 22,
+    paddingHorizontal: 16,
+    paddingVertical: 10,
+    fontSize: 16,
     maxHeight: 120,
-    minHeight: 36,
+    minHeight: 44,
   },
   sendButton: {
-    width: 36,
-    height: 36,
-    borderRadius: 18,
+    width: 44,
+    height: 44,
+    borderRadius: 22,
     alignItems: 'center',
     justifyContent: 'center',
   },

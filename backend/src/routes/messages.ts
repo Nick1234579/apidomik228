@@ -414,6 +414,10 @@ export async function handleGetUnread(req: Request): Promise<Response> {
     WHERE m.sender_id != ${user.sub}
       AND m.is_deleted = FALSE
       AND (mr.last_read_at IS NULL OR m.created_at > mr.last_read_at)
+      AND (
+        m.chat_id = ${GROUP_CHAT_ID}
+        OR EXISTS (SELECT 1 FROM chat_members cm WHERE cm.chat_id = m.chat_id AND cm.user_id = ${user.sub})
+      )
     GROUP BY m.chat_id
   `;
 

@@ -10,19 +10,23 @@ import {
   KeyboardAvoidingView,
   Platform,
   ScrollView,
+  Image,
 } from 'react-native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { useAuthStore } from '../stores/authStore';
-import { useTheme } from '../theme/useTheme';
 import { getErrorMessage } from '../api/client';
 import type { AuthStackParamList } from '../navigation/AuthNavigator';
+
+const NAVY = '#1a237e';
+const CREAM_BG = '#fffcef';
+const INPUT_BG = '#fff6c8';
+const NAVY_LIGHT = 'rgba(26, 35, 126, 0.45)';
 
 type Props = {
   navigation: NativeStackNavigationProp<AuthStackParamList, 'Login'>;
 };
 
 const LoginScreen: React.FC<Props> = ({ navigation }) => {
-  const { colors } = useTheme();
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [loading, setLoading] = useState(false);
@@ -49,68 +53,88 @@ const LoginScreen: React.FC<Props> = ({ navigation }) => {
 
   return (
     <KeyboardAvoidingView
-      style={[styles.flex, { backgroundColor: colors.bg }]}
+      style={styles.flex}
       behavior={Platform.OS === 'ios' ? 'padding' : undefined}
     >
       <ScrollView
         contentContainerStyle={styles.container}
         keyboardShouldPersistTaps="handled"
       >
-        <View style={styles.logoContainer}>
-          <Text style={styles.logoEmoji}>🐝</Text>
-          <Text style={[styles.logoTitle, { color: colors.honey }]}>АПИ-ДОМИК</Text>
-          <Text style={[styles.logoSubtitle, { color: colors.textMuted }]}>Сообщество пчеловодов</Text>
-        </View>
+        <View style={styles.card}>
+          {/* Logo header */}
+          <View style={styles.logoSection}>
+            <View style={styles.heroFrame}>
+              <Image
+                source={require('../../assets/login-hero.png')}
+                style={styles.heroImg}
+                resizeMode="contain"
+              />
+            </View>
+            <Text style={styles.logoTitle}>Мессенджер Сообщества</Text>
+          </View>
 
-        <View style={[styles.form, { backgroundColor: colors.bgPanel, shadowColor: colors.text }]}>
-          <Text style={[styles.label, { color: colors.text }]}>Email</Text>
-          <TextInput
-            style={[styles.input, { backgroundColor: colors.bgInput, color: colors.text, borderColor: colors.border }]}
-            placeholder="your@email.com"
-            placeholderTextColor={colors.textMuted}
-            value={email}
-            onChangeText={setEmail}
-            keyboardType="email-address"
-            autoCapitalize="none"
-            autoCorrect={false}
-            editable={!loading}
-          />
+          {/* Form */}
+          <View style={styles.form}>
+            <Text style={styles.formTitle}>Войти в аккаунт</Text>
 
-          <Text style={[styles.label, { color: colors.text }]}>Пароль</Text>
-          <TextInput
-            style={[styles.input, { backgroundColor: colors.bgInput, color: colors.text, borderColor: colors.border }]}
-            placeholder="••••••••"
-            placeholderTextColor={colors.textMuted}
-            value={password}
-            onChangeText={setPassword}
-            secureTextEntry
-            editable={!loading}
-            onSubmitEditing={handleLogin}
-            returnKeyType="go"
-          />
+            <Text style={styles.label}>Email</Text>
+            <TextInput
+              style={styles.input}
+              placeholder="bee@example.com"
+              placeholderTextColor={NAVY_LIGHT}
+              value={email}
+              onChangeText={setEmail}
+              keyboardType="email-address"
+              autoCapitalize="none"
+              autoCorrect={false}
+              editable={!loading}
+            />
 
-          <TouchableOpacity
-            style={[styles.button, { backgroundColor: colors.honey }, loading && { backgroundColor: colors.textMuted }]}
-            onPress={handleLogin}
-            disabled={loading}
-          >
-            {loading ? (
-              <ActivityIndicator color="#fff" />
-            ) : (
-              <Text style={styles.buttonText}>Войти</Text>
-            )}
-          </TouchableOpacity>
+            <Text style={styles.label}>Пароль</Text>
+            <TextInput
+              style={styles.input}
+              placeholder="••••••••"
+              placeholderTextColor={NAVY_LIGHT}
+              value={password}
+              onChangeText={setPassword}
+              secureTextEntry
+              editable={!loading}
+              onSubmitEditing={handleLogin}
+              returnKeyType="go"
+            />
 
-          <TouchableOpacity
-            style={styles.link}
-            onPress={() => navigation.navigate('Register')}
-            disabled={loading}
-          >
-            <Text style={[styles.linkText, { color: colors.textMuted }]}>
-              Нет аккаунта?{' '}
-              <Text style={[styles.linkTextBold, { color: colors.honey }]}>Зарегистрироваться</Text>
-            </Text>
-          </TouchableOpacity>
+            <TouchableOpacity
+              style={[styles.button, loading && styles.buttonDisabled]}
+              onPress={handleLogin}
+              disabled={loading}
+              activeOpacity={0.8}
+            >
+              {loading ? (
+                <ActivityIndicator color="#fff" />
+              ) : (
+                <Text style={styles.buttonText}>Войти</Text>
+              )}
+            </TouchableOpacity>
+
+            <TouchableOpacity
+              style={styles.link}
+              onPress={() => navigation.navigate('Register')}
+              disabled={loading}
+            >
+              <Text style={styles.linkText}>
+                Нет аккаунта?{' '}
+                <Text style={styles.linkBold}>Зарегистрироваться</Text>
+              </Text>
+            </TouchableOpacity>
+
+            <TouchableOpacity
+              style={styles.link}
+              onPress={() => navigation.navigate('Recovery' as any)}
+              disabled={loading}
+            >
+              <Text style={styles.linkText}>Забыли пароль?</Text>
+            </TouchableOpacity>
+          </View>
         </View>
       </ScrollView>
     </KeyboardAvoidingView>
@@ -120,56 +144,98 @@ const LoginScreen: React.FC<Props> = ({ navigation }) => {
 const styles = StyleSheet.create({
   flex: {
     flex: 1,
+    backgroundColor: CREAM_BG,
   },
   container: {
     flexGrow: 1,
     justifyContent: 'center',
-    paddingHorizontal: 24,
+    paddingHorizontal: 20,
     paddingVertical: 40,
   },
-  logoContainer: {
-    alignItems: 'center',
-    marginBottom: 48,
+  card: {
+    backgroundColor: '#fff',
+    borderRadius: 24,
+    overflow: 'hidden',
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 6 },
+    shadowOpacity: 0.12,
+    shadowRadius: 20,
+    elevation: 8,
   },
-  logoEmoji: {
-    fontSize: 64,
-    marginBottom: 8,
+  logoSection: {
+    alignItems: 'center',
+    paddingTop: 28,
+    paddingBottom: 20,
+    paddingHorizontal: 32,
+    backgroundColor: '#fff',
+    borderBottomWidth: 1,
+    borderBottomColor: 'rgba(26, 35, 126, 0.18)',
+  },
+  heroFrame: {
+    width: 200,
+    height: 200,
+    borderRadius: 100,
+    overflow: 'hidden',
+    marginBottom: 14,
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: 0.1,
+    shadowRadius: 16,
+    elevation: 4,
+    backgroundColor: '#fff',
+  },
+  heroImg: {
+    width: '100%',
+    height: '100%',
   },
   logoTitle: {
-    fontSize: 28,
+    fontSize: 22,
     fontWeight: '800',
-    letterSpacing: 1,
-  },
-  logoSubtitle: {
-    fontSize: 14,
-    marginTop: 4,
+    color: NAVY,
+    textAlign: 'center',
+    letterSpacing: -0.3,
   },
   form: {
-    borderRadius: 20,
-    padding: 24,
-    shadowOffset: { width: 0, height: 4 },
-    shadowOpacity: 0.08,
-    shadowRadius: 12,
-    elevation: 4,
+    padding: 28,
+    paddingTop: 24,
+  },
+  formTitle: {
+    fontSize: 18,
+    fontWeight: '700',
+    color: NAVY,
+    marginBottom: 16,
   },
   label: {
     fontSize: 13,
     fontWeight: '600',
+    color: NAVY,
     marginBottom: 6,
     marginTop: 12,
   },
   input: {
+    backgroundColor: INPUT_BG,
     borderRadius: 12,
     paddingHorizontal: 14,
-    paddingVertical: 12,
+    paddingVertical: 13,
     fontSize: 15,
     borderWidth: 1,
+    borderColor: NAVY,
+    color: NAVY,
   },
   button: {
+    backgroundColor: NAVY,
     borderRadius: 12,
-    paddingVertical: 14,
+    paddingVertical: 15,
     alignItems: 'center',
     marginTop: 24,
+    shadowColor: NAVY,
+    shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: 0.35,
+    shadowRadius: 14,
+    elevation: 6,
+  },
+  buttonDisabled: {
+    backgroundColor: '#9fa8da',
   },
   buttonText: {
     color: '#fff',
@@ -183,9 +249,11 @@ const styles = StyleSheet.create({
   },
   linkText: {
     fontSize: 14,
+    color: NAVY,
   },
-  linkTextBold: {
-    fontWeight: '600',
+  linkBold: {
+    fontWeight: '700',
+    color: NAVY,
   },
 });
 

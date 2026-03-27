@@ -13,6 +13,7 @@ import * as Clipboard from 'expo-clipboard';
 import dayjs from 'dayjs';
 import 'dayjs/locale/ru';
 import Avatar from './Avatar';
+import MessageText from './MessageText';
 import { useTheme } from '../theme/useTheme';
 import type { Message } from '../api/messages';
 import type { User } from '../api/auth';
@@ -36,6 +37,7 @@ interface MessageBubbleProps {
   onImagePress?: (url: string) => void;
   onReact?: (messageId: string, emoji: string) => void;
   onForward?: (message: Message) => void;
+  onPin?: (messageId: string) => void;
 }
 
 const MessageBubble: React.FC<MessageBubbleProps> = ({
@@ -47,6 +49,7 @@ const MessageBubble: React.FC<MessageBubbleProps> = ({
   onImagePress,
   onReact,
   onForward,
+  onPin,
 }) => {
   const { colors } = useTheme();
   const isOwn = message.senderId === currentUser.id;
@@ -144,6 +147,16 @@ const MessageBubble: React.FC<MessageBubbleProps> = ({
       });
     }
 
+    if (onPin) {
+      const isMod = currentUser.role === 'owner' || currentUser.role === 'moderator';
+      if (isMod) {
+        actions.push({
+          text: message.pinned ? '📌 Открепить' : '📌 Закрепить',
+          onPress: () => onPin(message.id),
+        });
+      }
+    }
+
     if (message.type === 'text') {
       actions.push({
         text: 'Копировать',
@@ -176,7 +189,7 @@ const MessageBubble: React.FC<MessageBubbleProps> = ({
   };
 
   const timeStr = dayjs(message.createdAt).format('HH:mm');
-  const wasEdited = message.createdAt !== message.updatedAt;
+  const wasEdited = !!message.isEdited;
 
   const ownBubbleStyle = { backgroundColor: colors.ownMessage };
   const otherBubbleStyle = { backgroundColor: colors.otherMessage };
@@ -222,9 +235,11 @@ const MessageBubble: React.FC<MessageBubbleProps> = ({
             </View>
           </View>
         )}
-        <Text style={[styles.messageText, isOwn ? styles.ownText : { color: colors.text }]}>
-          {message.content}
-        </Text>
+        <MessageText
+          text={message.content}
+          style={[styles.messageText, isOwn ? styles.ownText : { color: colors.text }]}
+          linkColor={isOwn ? '#1565C0' : '#1565C0'}
+        />
         <View style={styles.timeRow}>
           {wasEdited && (
             <Text style={[styles.editedText, isOwn ? styles.ownTime : { color: colors.textMuted }]}>
@@ -255,7 +270,7 @@ const MessageBubble: React.FC<MessageBubbleProps> = ({
           uri={message.sender?.avatarUrl}
           firstName={message.sender?.firstName}
           lastName={message.sender?.lastName}
-          size={32}
+          size={36}
         />
       )}
       <View style={[styles.bubbleWrapper, isOwn && styles.bubbleWrapperOwn]}>
@@ -299,7 +314,7 @@ const MessageBubble: React.FC<MessageBubbleProps> = ({
           uri={currentUser.avatarUrl}
           firstName={currentUser.firstName}
           lastName={currentUser.lastName}
-          size={32}
+          size={36}
         />
       )}
     </TouchableOpacity>
@@ -343,16 +358,16 @@ const styles = StyleSheet.create({
     alignItems: 'flex-end',
   },
   senderName: {
-    fontSize: 11,
+    fontSize: 13,
     fontWeight: '600',
     marginBottom: 2,
     marginLeft: 10,
   },
   bubble: {
-    borderRadius: 18,
-    paddingHorizontal: 12,
-    paddingVertical: 8,
-    paddingBottom: 6,
+    borderRadius: 20,
+    paddingHorizontal: 14,
+    paddingVertical: 10,
+    paddingBottom: 8,
     shadowColor: '#000',
     shadowOffset: { width: 0, height: 1 },
     shadowOpacity: 0.06,
@@ -364,11 +379,11 @@ const styles = StyleSheet.create({
     overflow: 'hidden',
   },
   messageText: {
-    fontSize: 15,
-    lineHeight: 20,
+    fontSize: 16,
+    lineHeight: 22,
   },
   ownText: {
-    color: '#FFFFFF',
+    color: '#1A1A1A',
   },
   timeRow: {
     flexDirection: 'row',
@@ -377,10 +392,10 @@ const styles = StyleSheet.create({
     marginTop: 2,
   },
   timeText: {
-    fontSize: 11,
+    fontSize: 12,
   },
   ownTime: {
-    color: 'rgba(255,255,255,0.75)',
+    color: 'rgba(0,0,0,0.45)',
   },
   editedText: {
     fontSize: 10,
@@ -421,14 +436,14 @@ const styles = StyleSheet.create({
     flex: 1,
   },
   replyName: {
-    fontSize: 11,
+    fontSize: 13,
     fontWeight: '700',
-    color: 'rgba(255,255,255,0.9)',
-    marginBottom: 1,
+    color: 'rgba(0,0,0,0.7)',
+    marginBottom: 2,
   },
   replyText: {
-    fontSize: 12,
-    color: 'rgba(255,255,255,0.75)',
+    fontSize: 14,
+    color: 'rgba(0,0,0,0.5)',
   },
   swipeAction: {
     justifyContent: 'center',
@@ -457,13 +472,13 @@ const styles = StyleSheet.create({
   reaction: {
     flexDirection: 'row',
     alignItems: 'center',
-    paddingHorizontal: 7,
-    paddingVertical: 3,
-    borderRadius: 12,
+    paddingHorizontal: 10,
+    paddingVertical: 5,
+    borderRadius: 14,
     borderWidth: 1,
   },
   reactionText: {
-    fontSize: 13,
+    fontSize: 15,
   },
 });
 

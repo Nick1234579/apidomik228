@@ -83,7 +83,7 @@ const UsersScreen: React.FC<Props> = ({ navigation }) => {
           onPress={() => openDMMutation.mutate(item.id)}
           disabled={openDMMutation.isPending}
         >
-          <Ionicons name="chatbubble-outline" size={20} color={colors.honey} />
+          <Ionicons name="chatbubble-outline" size={24} color={colors.honey} />
         </TouchableOpacity>
       }
     />
@@ -112,7 +112,7 @@ const UsersScreen: React.FC<Props> = ({ navigation }) => {
     <View style={[styles.container, { backgroundColor: colors.bgPanel }]}>
       {/* Поиск */}
       <View style={[styles.searchContainer, { backgroundColor: colors.bg, borderBottomColor: colors.border }]}>
-        <Ionicons name="search" size={18} color={colors.textMuted} style={styles.searchIcon} />
+        <Ionicons name="search" size={22} color={colors.textMuted} style={styles.searchIcon} />
         <TextInput
           style={[styles.searchInput, { color: colors.text }]}
           placeholder="Поиск участников..."
@@ -167,23 +167,23 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     borderBottomWidth: 1,
-    paddingHorizontal: 12,
-    paddingVertical: 8,
+    paddingHorizontal: 16,
+    paddingVertical: 12,
   },
   searchIcon: {
-    marginRight: 8,
+    marginRight: 10,
   },
   searchInput: {
     flex: 1,
-    fontSize: 15,
-    paddingVertical: 4,
+    fontSize: 17,
+    paddingVertical: 6,
   },
   messageButton: {
-    width: 40,
-    height: 40,
+    width: 48,
+    height: 48,
     alignItems: 'center',
     justifyContent: 'center',
-    borderRadius: 20,
+    borderRadius: 24,
   },
   empty: {
     alignItems: 'center',

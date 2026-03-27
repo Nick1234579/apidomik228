@@ -10,6 +10,7 @@ import * as Notifications from 'expo-notifications';
 import * as Device from 'expo-device';
 import { useAuthStore } from './src/stores/authStore';
 import { useThemeStore } from './src/stores/themeStore';
+import { setQueryClient } from './src/stores/chatStore';
 import AppNavigator from './src/navigation/AppNavigator';
 import AuthNavigator from './src/navigation/AuthNavigator';
 import NetworkStatus from './src/components/NetworkStatus';
@@ -36,6 +37,8 @@ const queryClient = new QueryClient({
     },
   },
 });
+
+setQueryClient(queryClient);
 
 // Регистрация push-уведомлений (только на реальных устройствах)
 async function registerForPushNotifications(): Promise<string | null> {

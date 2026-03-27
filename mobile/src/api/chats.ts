@@ -12,14 +12,17 @@ export interface Chat {
   createdAt: string;
 }
 
-// Raw shape that the backend actually returns
+// Raw shape that the backend actually returns (SidebarChat from web types)
 interface RawChat {
   chatId: string;
-  userId: string;
-  firstName: string;
-  lastName: string;
+  kind: 'direct' | 'group';
+  userId: string | null;
+  firstName: string | null;
+  lastName: string | null;
   avatarUrl: string | null;
-  role: string;
+  role: string | null;
+  groupName: string | null;
+  memberCount: number;
   lastMessage: string | null;
   lastAt: string | null;
 }
@@ -29,8 +32,10 @@ export async function getChats(): Promise<Chat[]> {
   const raw = res.data.data ?? [];
   return raw.map((r) => ({
     id: r.chatId,
-    type: 'direct' as const,
-    name: `${r.firstName} ${r.lastName}`,
+    type: r.kind ?? 'direct',
+    name: r.kind === 'group'
+      ? (r.groupName ?? 'Группа')
+      : `${r.firstName ?? ''} ${r.lastName ?? ''}`.trim() || 'Чат',
     createdAt: r.lastAt ?? new Date().toISOString(),
     unreadCount: 0,
     lastMessage: r.lastMessage
@@ -48,19 +53,21 @@ export async function getChats(): Promise<Chat[]> {
           replyTo: null,
         }
       : null,
-    participants: [
-      {
-        id: r.userId,
-        firstName: r.firstName,
-        lastName: r.lastName,
-        avatarUrl: r.avatarUrl,
-        role: r.role as any,
-        email: '',
-        bio: null,
-        status: 'active' as const,
-        createdAt: '',
-      },
-    ],
+    participants: r.userId
+      ? [
+          {
+            id: r.userId,
+            firstName: r.firstName ?? '',
+            lastName: r.lastName ?? '',
+            avatarUrl: r.avatarUrl,
+            role: (r.role as any) ?? 'member',
+            email: '',
+            bio: null,
+            status: 'active' as const,
+            createdAt: '',
+          },
+        ]
+      : [],
   }));
 }
 

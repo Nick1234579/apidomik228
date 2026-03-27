@@ -1,0 +1,159 @@
+import { create } from 'zustand';
+import { AppState } from 'react-native';
+import { QueryClient } from '@tanstack/react-query';
+import type { Message, MessageReaction, RawMessage } from '../api/messages';
+import { normalizeMessage } from '../api/messages';
+import { playNotificationSound } from '../utils/notificationSound';
+
+let _queryClient: QueryClient | null = null;
+export function setQueryClient(qc: QueryClient) {
+  _queryClient = qc;
+}
+
+interface TypingUser {
+  userId: string;
+  chatId: string;
+  expiresAt: number;
+}
+
+export interface WsEvent {
+  type: string;
+  payload?: any;
+}
+
+interface ChatState {
+  messages: Record<string, Message[]>;
+  typingUsers: TypingUser[];
+
+  setMessages: (chatId: string, msgs: Message[]) => void;
+  prependMessages: (chatId: string, msgs: Message[]) => void;
+  addMessage: (msg: Message) => void;
+  deleteMessage: (messageId: string, chatId: string) => void;
+  updateMessage: (messageId: string, chatId: string, patch: Partial<Message>) => void;
+  updateReactions: (messageId: string, reactions: MessageReaction[]) => void;
+  handleWsEvent: (event: WsEvent) => void;
+}
+
+export const useChatStore = create<ChatState>((set, get) => ({
+  messages: {},
+  typingUsers: [],
+
+  setMessages: (chatId, msgs) =>
+    set((s) => ({ messages: { ...s.messages, [chatId]: msgs } })),
+
+  prependMessages: (chatId, msgs) =>
+    set((s) => ({
+      messages: {
+        ...s.messages,
+        [chatId]: [...msgs, ...(s.messages[chatId] ?? [])],
+      },
+    })),
+
+  addMessage: (msg) =>
+    set((s) => {
+      const existing = s.messages[msg.chatId] ?? [];
+      if (existing.some((m) => m.id === msg.id)) return s;
+      return {
+        messages: {
+          ...s.messages,
+          [msg.chatId]: [...existing, msg],
+        },
+      };
+    }),
+
+  deleteMessage: (messageId, chatId) =>
+    set((s) => ({
+      messages: {
+        ...s.messages,
+        [chatId]: (s.messages[chatId] ?? []).filter((m) => m.id !== messageId),
+      },
+    })),
+
+  updateMessage: (messageId, chatId, patch) =>
+    set((s) => ({
+      messages: {
+        ...s.messages,
+        [chatId]: (s.messages[chatId] ?? []).map((m) =>
+          m.id === messageId ? { ...m, ...patch } : m
+        ),
+      },
+    })),
+
+  updateReactions: (messageId, reactions) =>
+    set((s) => {
+      const updated: Record<string, Message[]> = {};
+      for (const [chatId, msgs] of Object.entries(s.messages)) {
+        updated[chatId] = msgs.map((m) =>
+          m.id === messageId ? { ...m, reactions } : m
+        );
+      }
+      return { messages: updated };
+    }),
+
+  handleWsEvent: (event) => {
+    const { addMessage, deleteMessage, updateMessage, updateReactions } = get();
+
+    switch (event.type) {
+      case 'message:new': {
+        const raw = event.payload as RawMessage;
+        const msg = normalizeMessage(raw);
+        addMessage(msg);
+        if (AppState.currentState === 'active' && msg.senderId) {
+          playNotificationSound();
+        }
+        break;
+      }
+      case 'message:deleted': {
+        const { messageId, chatId } = event.payload as { messageId: string; chatId: string };
+        deleteMessage(messageId, chatId);
+        break;
+      }
+      case 'message:edit': {
+        const p = event.payload as { id: string; chatId: string; content: string; updatedAt: string };
+        updateMessage(p.id, p.chatId, {
+          content: p.content,
+          updatedAt: p.updatedAt,
+          isEdited: true,
+        });
+        break;
+      }
+      case 'reaction:update': {
+        const p = event.payload as { messageId: string; reactions: MessageReaction[] };
+        updateReactions(p.messageId, p.reactions);
+        break;
+      }
+      case 'message:pinned':
+      case 'message:unpinned': {
+        const p = event.payload as { chatId?: string };
+        if (p.chatId && _queryClient) {
+          _queryClient.invalidateQueries({ queryKey: ['pinned', p.chatId] });
+        }
+        break;
+      }
+      case 'typing:start': {
+        const p = event.payload as { userId: string; chatId: string };
+        const now = Date.now();
+        set((s) => ({
+          typingUsers: [
+            ...s.typingUsers.filter(
+              (t) => !(t.userId === p.userId && t.chatId === p.chatId)
+            ),
+            { userId: p.userId, chatId: p.chatId, expiresAt: now + 5000 },
+          ],
+        }));
+        break;
+      }
+      case 'typing:stop': {
+        const p = event.payload as { userId: string; chatId: string };
+        set((s) => ({
+          typingUsers: s.typingUsers.filter(
+            (t) => !(t.userId === p.userId && t.chatId === p.chatId)
+          ),
+        }));
+        break;
+      }
+      default:
+        break;
+    }
+  },
+}));

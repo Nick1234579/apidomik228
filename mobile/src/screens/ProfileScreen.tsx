@@ -150,12 +150,12 @@ const ProfileScreen: React.FC = () => {
                 uri={user.avatarUrl}
                 firstName={user.firstName}
                 lastName={user.lastName}
-                size={90}
+                size={110}
               />
             )}
             {editing && (
               <View style={[styles.avatarEditBadge, { backgroundColor: colors.honey }]}>
-                <Ionicons name="camera" size={14} color="#fff" />
+                <Ionicons name="camera" size={18} color="#fff" />
               </View>
             )}
           </TouchableOpacity>
@@ -248,7 +248,7 @@ const ProfileScreen: React.FC = () => {
                 style={[styles.editButton, { backgroundColor: colors.honeyLight }]}
                 onPress={() => setEditing(true)}
               >
-                <Ionicons name="pencil" size={16} color={colors.honey} />
+                <Ionicons name="pencil" size={18} color={colors.honey} />
                 <Text style={[styles.editButtonText, { color: colors.honey }]}>Изменить</Text>
               </TouchableOpacity>
             </View>
@@ -262,7 +262,7 @@ const ProfileScreen: React.FC = () => {
             <View style={styles.themeLabel}>
               <Ionicons
                 name={isDark ? 'moon' : 'sunny'}
-                size={20}
+                size={24}
                 color={colors.honey}
                 style={styles.themeIcon}
               />
@@ -286,7 +286,7 @@ const ProfileScreen: React.FC = () => {
               style={styles.logoutButton}
               onPress={() => navigation.navigate('Admin' as any)}
             >
-              <Ionicons name="shield-checkmark-outline" size={20} color={colors.honey} />
+              <Ionicons name="shield-checkmark-outline" size={24} color={colors.honey} />
               <Text style={[styles.logoutText, { color: colors.honey }]}>Админ-панель</Text>
             </TouchableOpacity>
           </View>
@@ -295,7 +295,7 @@ const ProfileScreen: React.FC = () => {
         {/* Выход */}
         <View style={[styles.section, { backgroundColor: colors.bg, borderColor: colors.border }]}>
           <TouchableOpacity style={styles.logoutButton} onPress={handleLogout}>
-            <Ionicons name="log-out-outline" size={20} color={colors.error} />
+            <Ionicons name="log-out-outline" size={24} color={colors.error} />
             <Text style={[styles.logoutText, { color: colors.error }]}>Выйти из аккаунта</Text>
           </TouchableOpacity>
         </View>
@@ -341,7 +341,7 @@ const ProfileScreen: React.FC = () => {
                 );
               }}
             >
-              <Ionicons name="trash-outline" size={20} color="#c62828" />
+              <Ionicons name="trash-outline" size={24} color="#c62828" />
               <Text style={[styles.logoutText, { color: '#c62828' }]}>Удалить аккаунт</Text>
             </TouchableOpacity>
           </View>
@@ -368,9 +368,9 @@ const styles = StyleSheet.create({
     borderBottomWidth: 1,
   },
   avatarPlaceholder: {
-    width: 90,
-    height: 90,
-    borderRadius: 45,
+    width: 110,
+    height: 110,
+    borderRadius: 55,
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -378,80 +378,80 @@ const styles = StyleSheet.create({
     position: 'absolute',
     bottom: 2,
     right: 2,
-    width: 26,
-    height: 26,
-    borderRadius: 13,
+    width: 32,
+    height: 32,
+    borderRadius: 16,
     alignItems: 'center',
     justifyContent: 'center',
     borderWidth: 2,
     borderColor: '#fff',
   },
   roleLabel: {
-    fontSize: 14,
+    fontSize: 16,
     fontWeight: '600',
-    marginTop: 12,
+    marginTop: 14,
   },
   emailText: {
-    fontSize: 13,
-    marginTop: 4,
+    fontSize: 15,
+    marginTop: 6,
   },
   memberSince: {
-    fontSize: 12,
+    fontSize: 14,
     marginTop: 4,
   },
   section: {
     marginTop: 12,
-    padding: 20,
+    padding: 22,
     borderTopWidth: 1,
     borderBottomWidth: 1,
   },
   sectionTitle: {
-    fontSize: 16,
+    fontSize: 18,
     fontWeight: '700',
-    marginBottom: 16,
+    marginBottom: 18,
   },
   label: {
-    fontSize: 13,
+    fontSize: 15,
     fontWeight: '600',
-    marginBottom: 6,
-    marginTop: 12,
+    marginBottom: 8,
+    marginTop: 14,
   },
   input: {
-    borderRadius: 10,
-    paddingHorizontal: 14,
-    paddingVertical: 10,
-    fontSize: 15,
+    borderRadius: 12,
+    paddingHorizontal: 16,
+    paddingVertical: 13,
+    fontSize: 16,
     borderWidth: 1,
   },
   bioInput: {
-    minHeight: 80,
+    minHeight: 90,
     textAlignVertical: 'top',
   },
   buttonRow: {
     flexDirection: 'row',
-    gap: 12,
-    marginTop: 20,
+    gap: 14,
+    marginTop: 22,
   },
   cancelButton: {
     flex: 1,
-    borderRadius: 10,
-    paddingVertical: 12,
+    borderRadius: 12,
+    paddingVertical: 14,
     alignItems: 'center',
     borderWidth: 1,
   },
   cancelButtonText: {
-    fontSize: 15,
+    fontSize: 16,
     fontWeight: '600',
   },
   saveButton: {
     flex: 1,
-    borderRadius: 10,
-    paddingVertical: 12,
+    borderRadius: 12,
+    paddingVertical: 14,
     alignItems: 'center',
   },
   saveButtonText: {
     color: '#fff',
-    fontSize: 15,
+    fontSize: 16,
     fontWeight: '700',
   },
   profileRow: {
@@ -464,28 +464,28 @@ const styles = StyleSheet.create({
     marginRight: 12,
   },
   fullName: {
-    fontSize: 20,
+    fontSize: 22,
     fontWeight: '700',
     marginBottom: 6,
   },
   bioText: {
-    fontSize: 14,
-    lineHeight: 20,
+    fontSize: 16,
+    lineHeight: 22,
   },
   noBioText: {
-    fontSize: 14,
+    fontSize: 16,
     fontStyle: 'italic',
   },
   editButton: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 4,
-    paddingVertical: 6,
-    paddingHorizontal: 12,
-    borderRadius: 20,
+    gap: 6,
+    paddingVertical: 10,
+    paddingHorizontal: 16,
+    borderRadius: 22,
   },
   editButtonText: {
-    fontSize: 13,
+    fontSize: 15,
     fontWeight: '600',
   },
   themeRow: {
@@ -498,20 +498,20 @@ const styles = StyleSheet.create({
     alignItems: 'center',
   },
   themeIcon: {
-    marginRight: 10,
+    marginRight: 12,
   },
   themeText: {
-    fontSize: 15,
+    fontSize: 17,
     fontWeight: '500',
   },
   logoutButton: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 10,
-    paddingVertical: 8,
+    gap: 12,
+    paddingVertical: 12,
   },
   logoutText: {
-    fontSize: 16,
+    fontSize: 18,
     fontWeight: '500',
   },
 });

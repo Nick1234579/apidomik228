@@ -1,32 +1,11 @@
 import { useEffect, useRef, useCallback } from 'react';
 import { AppState, type AppStateStatus } from 'react-native';
 import { useAuthStore } from '../stores/authStore';
+import { useChatStore } from '../stores/chatStore';
+import type { WsEvent } from '../stores/chatStore';
 import { WS_BASE_URL } from '../config';
-import type { Message } from '../api/messages';
 
-export interface WsEvent {
-  type: string;
-  payload?: unknown;
-}
-
-export interface MessageNewEvent {
-  type: 'message:new';
-  payload: Message;
-}
-
-export interface TypingEvent {
-  type: 'typing:start' | 'typing:stop';
-  payload: { userId: string; chatId: string };
-}
-
-export interface UserOnlineEvent {
-  type: 'user:online' | 'user:offline';
-  payload: { userId: string };
-}
-
-type WsIncomingEvent = MessageNewEvent | TypingEvent | UserOnlineEvent | WsEvent;
-
-type EventHandler = (event: WsIncomingEvent) => void;
+type EventHandler = (event: WsEvent) => void;
 
 const RECONNECT_DELAY_MS = 3000;
 const MAX_RECONNECT_ATTEMPTS = 10;
@@ -69,17 +48,20 @@ function connect(token: string) {
 
   wsInstance.onmessage = (event) => {
     try {
-      const data = JSON.parse(event.data as string) as WsIncomingEvent;
-      if (data.type === 'pong') return; // Игнорируем понги
+      const data = JSON.parse(event.data as string) as WsEvent;
+      if (data.type === 'pong') return;
+      // Global store handler first
+      useChatStore.getState().handleWsEvent(data);
+      // Then per-component listeners
       listeners.forEach((handler) => {
         try {
           handler(data);
         } catch {
-          // Игнорируем ошибки в обработчиках
+          // Ignore handler errors
         }
       });
     } catch {
-      // Игнорируем ошибки парсинга
+      // Ignore parse errors
     }
   };
 
@@ -112,10 +94,12 @@ function disconnect() {
   reconnectAttempts = 0;
 }
 
-export function useWebSocket(onEvent: EventHandler) {
+const noop: EventHandler = () => {};
+
+export function useWebSocket(onEvent?: EventHandler) {
   const token = useAuthStore((s) => s.token);
-  const handlerRef = useRef<EventHandler>(onEvent);
-  handlerRef.current = onEvent;
+  const handlerRef = useRef<EventHandler>(onEvent ?? noop);
+  handlerRef.current = onEvent ?? noop;
 
   const stableHandler = useCallback<EventHandler>((event) => {
     handlerRef.current(event);

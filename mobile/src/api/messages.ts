@@ -38,7 +38,7 @@ export interface MessagesResponse {
 }
 
 // Raw shape from the backend (flat fields)
-interface RawMessage {
+export interface RawMessage {
   id: string;
   chatId: string;
   senderId: string | null;
@@ -58,7 +58,7 @@ interface RawMessage {
   reactions?: { emoji: string; count: number; hasMyReaction: boolean }[];
 }
 
-function normalizeMessage(r: RawMessage): Message {
+export function normalizeMessage(r: RawMessage): Message {
   return {
     id: r.id,
     chatId: r.chatId,
@@ -173,12 +173,45 @@ export async function pinMessage(messageId: string): Promise<void> {
   await apiClient.post(`/api/messages/${messageId}/pin`);
 }
 
+export async function unpinMessage(messageId: string): Promise<void> {
+  await apiClient.post(`/api/messages/${messageId}/unpin`);
+}
+
 export async function getPinnedMessage(chatId: string): Promise<Message | null> {
   try {
-    const res = await apiClient.get<{ ok: boolean; data: Message | null }>('/api/messages/pinned', {
+    const res = await apiClient.get<{ ok: boolean; data: any }>('/api/messages/pinned', {
       params: { chatId },
     });
-    return res.data.data;
+    const raw = res.data.data;
+    // Backend returns an array of pinned messages
+    const item = Array.isArray(raw) ? raw[0] : raw;
+    if (!item) return null;
+    return {
+      id: item.id,
+      chatId: item.chatId ?? item.chat_id ?? chatId,
+      senderId: item.senderId ?? item.sender_id ?? '',
+      content: item.content ?? '',
+      type: item.type ?? 'text',
+      imageUrl: item.imageUrl ?? item.image_url ?? null,
+      replyToId: item.replyToId ?? item.reply_to_id ?? null,
+      replyTo: null,
+      sender: {
+        id: item.senderId ?? item.sender_id ?? '',
+        firstName: item.senderFirstName ?? item.sender_first_name ?? '',
+        lastName: item.senderLastName ?? item.sender_last_name ?? '',
+        avatarUrl: item.senderAvatarUrl ?? item.sender_avatar_url ?? null,
+        email: '',
+        role: 'member',
+        bio: null,
+        status: 'active',
+        createdAt: '',
+      },
+      pinned: true,
+      reactions: [],
+      isEdited: false,
+      createdAt: item.createdAt ?? item.created_at ?? '',
+      updatedAt: item.updatedAt ?? item.updated_at ?? item.createdAt ?? item.created_at ?? '',
+    };
   } catch {
     return null;
   }

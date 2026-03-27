@@ -2,11 +2,13 @@ import React from 'react';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
 import LoginScreen from '../screens/LoginScreen';
 import RegisterScreen from '../screens/RegisterScreen';
+import RecoveryScreen from '../screens/RecoveryScreen';
 import { useTheme } from '../theme/useTheme';
 
 export type AuthStackParamList = {
   Login: undefined;
   Register: undefined;
+  Recovery: undefined;
 };
 
 const Stack = createNativeStackNavigator<AuthStackParamList>();
@@ -33,7 +35,12 @@ const AuthNavigator: React.FC = () => {
       <Stack.Screen
         name="Register"
         component={RegisterScreen}
-        options={{ title: 'Регистрация' }}
+        options={{ headerShown: false }}
+      />
+      <Stack.Screen
+        name="Recovery"
+        component={RecoveryScreen}
+        options={{ title: 'Восстановление' }}
       />
     </Stack.Navigator>
   );

@@ -32,7 +32,7 @@ const UserCard: React.FC<UserCardProps> = ({ user, onPress, rightElement }) => {
         uri={user.avatarUrl}
         firstName={user.firstName}
         lastName={user.lastName}
-        size={48}
+        size={54}
       />
       <View style={styles.info}>
         <Text style={[styles.name, { color: colors.text }]}>
@@ -56,26 +56,26 @@ const styles = StyleSheet.create({
   container: {
     flexDirection: 'row',
     alignItems: 'center',
-    paddingHorizontal: 16,
-    paddingVertical: 12,
+    paddingHorizontal: 18,
+    paddingVertical: 14,
     borderBottomWidth: 1,
-    gap: 12,
+    gap: 14,
   },
   info: {
     flex: 1,
   },
   name: {
-    fontSize: 15,
+    fontSize: 17,
     fontWeight: '600',
   },
   role: {
-    fontSize: 12,
-    marginTop: 1,
+    fontSize: 14,
+    marginTop: 2,
     fontWeight: '500',
   },
   bio: {
-    fontSize: 12,
-    marginTop: 2,
+    fontSize: 14,
+    marginTop: 3,
   },
   right: {
     alignItems: 'center',

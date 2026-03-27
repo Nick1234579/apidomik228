@@ -4,9 +4,8 @@ import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
 import { Ionicons } from '@expo/vector-icons';
 import { View, Text, StyleSheet, Platform } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { useQuery } from '@tanstack/react-query';
-import { apiClient } from '../api/client';
 import GroupChatScreen from '../screens/GroupChatScreen';
+import GroupCustomChatScreen from '../screens/GroupCustomChatScreen';
 import ChatsScreen from '../screens/ChatsScreen';
 import UsersScreen from '../screens/UsersScreen';
 import ProfileScreen from '../screens/ProfileScreen';
@@ -22,6 +21,10 @@ export type RootStackParamList = {
     chatId: string;
     userId: string;
     userName: string;
+  };
+  GroupCustomChat: {
+    chatId: string;
+    groupName: string;
   };
   UserProfile: {
     userId: string;
@@ -94,21 +97,6 @@ const MainTabs: React.FC = () => {
   const insets = useSafeAreaInsets();
   const tabBarHeight = 52 + Math.max(insets.bottom, Platform.OS === 'android' ? 8 : 0);
 
-  // Unread DM count
-  const { data: unreadData } = useQuery({
-    queryKey: ['unread'],
-    queryFn: () =>
-      apiClient
-        .get<{ ok: boolean; data: Record<string, number> }>('/api/messages/unread')
-        .then((r) => {
-          const counts = r.data.data ?? {};
-          return { total: Object.values(counts).reduce((a, b) => a + b, 0) };
-        })
-        .catch(() => ({ total: 0 })),
-    refetchInterval: 30000,
-  });
-  const unreadTotal = unreadData?.total ?? 0;
-
   return (
     <Tab.Navigator
       screenOptions={{
@@ -179,14 +167,13 @@ const MainTabs: React.FC = () => {
         component={ChatsScreen}
         options={{
           title: 'Сообщения',
-          tabBarLabel: 'ЛС',
+          tabBarLabel: 'Чаты',
           tabBarIcon: ({ focused }) => (
             <TabBarIcon
               name={focused ? 'mail' : 'mail-outline'}
               focused={focused}
               activeColor={colors.honey}
               inactiveColor={colors.textMuted}
-              badge={unreadTotal}
             />
           ),
         }}
@@ -233,6 +220,11 @@ const AppNavigator: React.FC = () => {
         name="DMChat"
         component={DMChatScreen}
         options={({ route }) => ({ title: route.params.userName })}
+      />
+      <RootStack.Screen
+        name="GroupCustomChat"
+        component={GroupCustomChatScreen}
+        options={({ route }) => ({ title: route.params.groupName })}
       />
       <RootStack.Screen
         name="UserProfile"

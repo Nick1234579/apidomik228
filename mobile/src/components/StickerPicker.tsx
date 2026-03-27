@@ -9,31 +9,38 @@ import {
   ActivityIndicator,
   Alert,
   FlatList,
+  type ImageSourcePropType,
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
-import { API_BASE_URL } from '../config';
-import { uploadImageFromBlob } from '../api/messages';
+import { Asset } from 'expo-asset';
+import { uploadImage } from '../api/messages';
 import { useTheme } from '../theme/useTheme';
 
-const STICKER_COUNT = 13;
+interface StickerItem {
+  id: number;
+  source: ImageSourcePropType;
+  module: number;
+}
+
+const stickers: StickerItem[] = [
+  { id: 1, source: require('../../assets/stickers/sticker1.jpg'), module: require('../../assets/stickers/sticker1.jpg') },
+  { id: 2, source: require('../../assets/stickers/sticker2.jpg'), module: require('../../assets/stickers/sticker2.jpg') },
+  { id: 3, source: require('../../assets/stickers/sticker3.jpg'), module: require('../../assets/stickers/sticker3.jpg') },
+  { id: 4, source: require('../../assets/stickers/sticker4.jpg'), module: require('../../assets/stickers/sticker4.jpg') },
+  { id: 5, source: require('../../assets/stickers/sticker5.jpg'), module: require('../../assets/stickers/sticker5.jpg') },
+  { id: 7, source: require('../../assets/stickers/sticker7.jpg'), module: require('../../assets/stickers/sticker7.jpg') },
+  { id: 8, source: require('../../assets/stickers/sticker8.jpg'), module: require('../../assets/stickers/sticker8.jpg') },
+  { id: 9, source: require('../../assets/stickers/sticker9.jpg'), module: require('../../assets/stickers/sticker9.jpg') },
+  { id: 11, source: require('../../assets/stickers/sticker11.jpg'), module: require('../../assets/stickers/sticker11.jpg') },
+  { id: 12, source: require('../../assets/stickers/sticker12.jpg'), module: require('../../assets/stickers/sticker12.jpg') },
+  { id: 13, source: require('../../assets/stickers/sticker13.jpg'), module: require('../../assets/stickers/sticker13.jpg') },
+];
 
 interface StickerPickerProps {
   visible: boolean;
   onClose: () => void;
   onStickerSend: (imageUrl: string) => Promise<void>;
 }
-
-interface StickerItem {
-  id: number;
-  url: string;
-  filename: string;
-}
-
-const stickers: StickerItem[] = Array.from({ length: STICKER_COUNT }, (_, i) => ({
-  id: i + 1,
-  url: `${API_BASE_URL}/brand/sticker${i + 1}.jpg`,
-  filename: `sticker${i + 1}.jpg`,
-}));
 
 const StickerPicker: React.FC<StickerPickerProps> = ({ visible, onClose, onStickerSend }) => {
   const { colors } = useTheme();
@@ -43,11 +50,11 @@ const StickerPicker: React.FC<StickerPickerProps> = ({ visible, onClose, onStick
     if (sendingId !== null) return;
     setSendingId(sticker.id);
     try {
-      // Загружаем стикер как blob и отправляем
-      const response = await fetch(sticker.url);
-      if (!response.ok) throw new Error('Не удалось загрузить стикер');
-      const blob = await response.blob();
-      const uploadedUrl = await uploadImageFromBlob(blob, sticker.filename);
+      const asset = Asset.fromModule(sticker.module);
+      await asset.downloadAsync();
+      const localUri = asset.localUri;
+      if (!localUri) throw new Error('Не удалось получить файл стикера');
+      const uploadedUrl = await uploadImage(localUri);
       await onStickerSend(uploadedUrl);
       onClose();
     } catch {
@@ -74,15 +81,11 @@ const StickerPicker: React.FC<StickerPickerProps> = ({ visible, onClose, onStick
           <ActivityIndicator color={colors.honey} size="small" />
         ) : (
           <Image
-            source={{ uri: item.url }}
+            source={item.source}
             style={styles.stickerImage}
             resizeMode="contain"
-            defaultSource={require('../../assets/icon.png')}
           />
         )}
-        <Text style={[styles.stickerLabel, { color: colors.textMuted }]}>
-          {`Стикер ${item.id}`}
-        </Text>
       </TouchableOpacity>
     );
   };
@@ -99,7 +102,6 @@ const StickerPicker: React.FC<StickerPickerProps> = ({ visible, onClose, onStick
           style={[styles.panel, { backgroundColor: colors.bg, borderTopColor: colors.border }]}
           activeOpacity={1}
         >
-          {/* Заголовок */}
           <View style={[styles.header, { borderBottomColor: colors.border }]}>
             <Text style={[styles.title, { color: colors.text }]}>🍯 Стикеры</Text>
             <TouchableOpacity onPress={onClose} style={styles.closeBtn}>
@@ -107,7 +109,6 @@ const StickerPicker: React.FC<StickerPickerProps> = ({ visible, onClose, onStick
             </TouchableOpacity>
           </View>
 
-          {/* Сетка стикеров */}
           <FlatList
             data={stickers}
             keyExtractor={(item) => String(item.id)}
@@ -153,21 +154,21 @@ const styles = StyleSheet.create({
     fontWeight: '700',
   },
   closeBtn: {
-    padding: 4,
+    padding: 8,
   },
   grid: {
-    paddingHorizontal: 12,
+    paddingHorizontal: 14,
     paddingTop: 16,
   },
   row: {
     justifyContent: 'flex-start',
-    gap: 10,
-    marginBottom: 10,
+    gap: 12,
+    marginBottom: 12,
   },
   stickerCell: {
-    width: 100,
-    height: 100,
-    borderRadius: 16,
+    width: 110,
+    height: 110,
+    borderRadius: 18,
     borderWidth: 1.5,
     alignItems: 'center',
     justifyContent: 'center',
@@ -177,18 +178,14 @@ const styles = StyleSheet.create({
     opacity: 0.6,
   },
   stickerImage: {
-    width: 72,
-    height: 72,
-  },
-  stickerLabel: {
-    fontSize: 10,
-    marginTop: 2,
-    textAlign: 'center',
+    width: 94,
+    height: 94,
+    borderRadius: 12,
   },
   hint: {
     textAlign: 'center',
-    fontSize: 12,
-    marginTop: 8,
+    fontSize: 13,
+    marginTop: 10,
     paddingHorizontal: 20,
   },
 });
