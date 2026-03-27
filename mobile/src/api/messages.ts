@@ -13,10 +13,12 @@ export interface Message {
   senderId: string;
   content: string;
   type: 'text' | 'image' | 'system';
+  imageUrl?: string | null;
   replyToId: string | null;
   replyTo?: Message | null;
   sender: User;
   pinned: boolean;
+  isDeleted?: boolean;
   reactions?: MessageReaction[];
   isEdited?: boolean;
   createdAt: string;
@@ -86,7 +88,7 @@ function normalizeMessage(r: RawMessage): Message {
       ? {
           id: r.replyToId,
           chatId: r.chatId,
-          senderId: null,
+          senderId: '',
           type: r.replyContent?.startsWith('http') ? 'image' : 'text',
           content: r.replyContent ?? '',
           imageUrl: r.replyContent?.startsWith('http') ? r.replyContent : null,

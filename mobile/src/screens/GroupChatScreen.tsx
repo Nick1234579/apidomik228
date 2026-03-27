@@ -54,6 +54,7 @@ const GroupChatScreen: React.FC = () => {
   const typingTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const [typingUsers, setTypingUsers] = useState<Set<string>>(new Set());
   const inputRef = useRef<MessageInputHandle>(null);
+  const shouldScrollToEnd = useRef(true);
 
   const { isLoading, error } = useQuery({
     queryKey: ['messages', GROUP_CHAT_ID, 'initial'],
@@ -61,6 +62,7 @@ const GroupChatScreen: React.FC = () => {
       const result = await getMessages(GROUP_CHAT_ID, 50);
       setMessages(result.messages.slice().reverse());
       setHasMore(result.hasMore);
+      shouldScrollToEnd.current = true;
       return result;
     },
     staleTime: 0,
@@ -96,6 +98,7 @@ const GroupChatScreen: React.FC = () => {
         if (exists) return prev;
         return [...prev, newMsg];
       });
+      shouldScrollToEnd.current = true;
       setTypingUsers((prev) => {
         const next = new Set(prev);
         next.delete(newMsg.senderId);
@@ -144,7 +147,7 @@ const GroupChatScreen: React.FC = () => {
         });
       }
       setReplyTo(null);
-      setTimeout(() => flatListRef.current?.scrollToEnd({ animated: true }), 100);
+      shouldScrollToEnd.current = true;
     },
     onError: (err) => {
       console.log('Send error:', JSON.stringify(err, null, 2));
@@ -337,6 +340,9 @@ const GroupChatScreen: React.FC = () => {
         data={messages}
         keyExtractor={(item) => item.id}
         renderItem={renderItem}
+        windowSize={11}
+        maxToRenderPerBatch={15}
+        removeClippedSubviews={Platform.OS === 'android'}
         contentContainerStyle={[
           styles.list,
           messages.length === 0 && styles.listEmpty,
@@ -368,8 +374,9 @@ const GroupChatScreen: React.FC = () => {
           </View>
         }
         onContentSizeChange={() => {
-          if (!loadingMore && messages.length > 0) {
+          if (shouldScrollToEnd.current && messages.length > 0) {
             flatListRef.current?.scrollToEnd({ animated: false });
+            shouldScrollToEnd.current = false;
           }
         }}
         onScrollToIndexFailed={() => {}}

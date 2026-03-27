@@ -13,7 +13,7 @@ import {
 } from 'react-native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { useAuthStore } from '../stores/authStore';
-import { COLORS } from '../config';
+import { useTheme } from '../theme/useTheme';
 import { getErrorMessage } from '../api/client';
 import type { AuthStackParamList } from '../navigation/AuthNavigator';
 
@@ -22,6 +22,7 @@ type Props = {
 };
 
 const RegisterScreen: React.FC<Props> = ({ navigation }) => {
+  const { colors } = useTheme();
   const [firstName, setFirstName] = useState('');
   const [lastName, setLastName] = useState('');
   const [email, setEmail] = useState('');
@@ -64,29 +65,27 @@ const RegisterScreen: React.FC<Props> = ({ navigation }) => {
 
   return (
     <KeyboardAvoidingView
-      style={styles.flex}
+      style={[styles.flex, { backgroundColor: colors.bg }]}
       behavior={Platform.OS === 'ios' ? 'padding' : undefined}
     >
       <ScrollView
         contentContainerStyle={styles.container}
         keyboardShouldPersistTaps="handled"
       >
-        {/* Header */}
         <View style={styles.header}>
           <Text style={styles.logoEmoji}>🐝</Text>
-          <Text style={styles.title}>Регистрация</Text>
-          <Text style={styles.subtitle}>Присоединяйтесь к сообществу пчеловодов</Text>
+          <Text style={[styles.title, { color: colors.honey }]}>Регистрация</Text>
+          <Text style={[styles.subtitle, { color: colors.textMuted }]}>Присоединяйтесь к сообществу пчеловодов</Text>
         </View>
 
-        {/* Form */}
-        <View style={styles.form}>
+        <View style={[styles.form, { backgroundColor: colors.bgPanel, shadowColor: colors.text }]}>
           <View style={styles.row}>
             <View style={styles.halfField}>
-              <Text style={styles.label}>Имя</Text>
+              <Text style={[styles.label, { color: colors.text }]}>Имя</Text>
               <TextInput
-                style={styles.input}
+                style={[styles.input, { backgroundColor: colors.bgInput, color: colors.text, borderColor: colors.border }]}
                 placeholder="Иван"
-                placeholderTextColor={COLORS.textLight}
+                placeholderTextColor={colors.textMuted}
                 value={firstName}
                 onChangeText={setFirstName}
                 autoCapitalize="words"
@@ -94,11 +93,11 @@ const RegisterScreen: React.FC<Props> = ({ navigation }) => {
               />
             </View>
             <View style={styles.halfField}>
-              <Text style={styles.label}>Фамилия</Text>
+              <Text style={[styles.label, { color: colors.text }]}>Фамилия</Text>
               <TextInput
-                style={styles.input}
+                style={[styles.input, { backgroundColor: colors.bgInput, color: colors.text, borderColor: colors.border }]}
                 placeholder="Петров"
-                placeholderTextColor={COLORS.textLight}
+                placeholderTextColor={colors.textMuted}
                 value={lastName}
                 onChangeText={setLastName}
                 autoCapitalize="words"
@@ -107,11 +106,11 @@ const RegisterScreen: React.FC<Props> = ({ navigation }) => {
             </View>
           </View>
 
-          <Text style={styles.label}>Email</Text>
+          <Text style={[styles.label, { color: colors.text }]}>Email</Text>
           <TextInput
-            style={styles.input}
+            style={[styles.input, { backgroundColor: colors.bgInput, color: colors.text, borderColor: colors.border }]}
             placeholder="your@email.com"
-            placeholderTextColor={COLORS.textLight}
+            placeholderTextColor={colors.textMuted}
             value={email}
             onChangeText={setEmail}
             keyboardType="email-address"
@@ -120,22 +119,22 @@ const RegisterScreen: React.FC<Props> = ({ navigation }) => {
             editable={!loading}
           />
 
-          <Text style={styles.label}>Пароль</Text>
+          <Text style={[styles.label, { color: colors.text }]}>Пароль</Text>
           <TextInput
-            style={styles.input}
+            style={[styles.input, { backgroundColor: colors.bgInput, color: colors.text, borderColor: colors.border }]}
             placeholder="Минимум 6 символов"
-            placeholderTextColor={COLORS.textLight}
+            placeholderTextColor={colors.textMuted}
             value={password}
             onChangeText={setPassword}
             secureTextEntry
             editable={!loading}
           />
 
-          <Text style={styles.label}>Подтвердите пароль</Text>
+          <Text style={[styles.label, { color: colors.text }]}>Подтвердите пароль</Text>
           <TextInput
-            style={styles.input}
+            style={[styles.input, { backgroundColor: colors.bgInput, color: colors.text, borderColor: colors.border }]}
             placeholder="Повторите пароль"
-            placeholderTextColor={COLORS.textLight}
+            placeholderTextColor={colors.textMuted}
             value={confirmPassword}
             onChangeText={setConfirmPassword}
             secureTextEntry
@@ -145,12 +144,12 @@ const RegisterScreen: React.FC<Props> = ({ navigation }) => {
           />
 
           <TouchableOpacity
-            style={[styles.button, loading && styles.buttonDisabled]}
+            style={[styles.button, { backgroundColor: colors.honey }, loading && { backgroundColor: colors.textMuted }]}
             onPress={handleRegister}
             disabled={loading}
           >
             {loading ? (
-              <ActivityIndicator color={COLORS.white} />
+              <ActivityIndicator color="#fff" />
             ) : (
               <Text style={styles.buttonText}>Зарегистрироваться</Text>
             )}
@@ -161,9 +160,9 @@ const RegisterScreen: React.FC<Props> = ({ navigation }) => {
             onPress={() => navigation.navigate('Login')}
             disabled={loading}
           >
-            <Text style={styles.linkText}>
+            <Text style={[styles.linkText, { color: colors.textMuted }]}>
               Уже есть аккаунт?{' '}
-              <Text style={styles.linkTextBold}>Войти</Text>
+              <Text style={[styles.linkTextBold, { color: colors.honey }]}>Войти</Text>
             </Text>
           </TouchableOpacity>
         </View>
@@ -175,7 +174,6 @@ const RegisterScreen: React.FC<Props> = ({ navigation }) => {
 const styles = StyleSheet.create({
   flex: {
     flex: 1,
-    backgroundColor: COLORS.background,
   },
   container: {
     flexGrow: 1,
@@ -194,19 +192,15 @@ const styles = StyleSheet.create({
   title: {
     fontSize: 24,
     fontWeight: '800',
-    color: COLORS.primary,
   },
   subtitle: {
     fontSize: 13,
-    color: COLORS.textSecondary,
     marginTop: 4,
     textAlign: 'center',
   },
   form: {
-    backgroundColor: COLORS.white,
     borderRadius: 20,
     padding: 24,
-    shadowColor: '#000',
     shadowOffset: { width: 0, height: 4 },
     shadowOpacity: 0.08,
     shadowRadius: 12,
@@ -222,32 +216,24 @@ const styles = StyleSheet.create({
   label: {
     fontSize: 13,
     fontWeight: '600',
-    color: COLORS.text,
     marginBottom: 6,
     marginTop: 12,
   },
   input: {
-    backgroundColor: COLORS.inputBackground,
     borderRadius: 12,
     paddingHorizontal: 14,
     paddingVertical: 12,
     fontSize: 15,
-    color: COLORS.text,
     borderWidth: 1,
-    borderColor: COLORS.border,
   },
   button: {
-    backgroundColor: COLORS.primary,
     borderRadius: 12,
     paddingVertical: 14,
     alignItems: 'center',
     marginTop: 24,
   },
-  buttonDisabled: {
-    backgroundColor: COLORS.textLight,
-  },
   buttonText: {
-    color: COLORS.white,
+    color: '#fff',
     fontSize: 16,
     fontWeight: '700',
   },
@@ -258,10 +244,8 @@ const styles = StyleSheet.create({
   },
   linkText: {
     fontSize: 14,
-    color: COLORS.textSecondary,
   },
   linkTextBold: {
-    color: COLORS.primary,
     fontWeight: '600',
   },
 });

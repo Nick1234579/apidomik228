@@ -13,7 +13,7 @@ import {
 } from 'react-native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { useAuthStore } from '../stores/authStore';
-import { COLORS } from '../config';
+import { useTheme } from '../theme/useTheme';
 import { getErrorMessage } from '../api/client';
 import type { AuthStackParamList } from '../navigation/AuthNavigator';
 
@@ -22,6 +22,7 @@ type Props = {
 };
 
 const LoginScreen: React.FC<Props> = ({ navigation }) => {
+  const { colors } = useTheme();
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [loading, setLoading] = useState(false);
@@ -48,27 +49,25 @@ const LoginScreen: React.FC<Props> = ({ navigation }) => {
 
   return (
     <KeyboardAvoidingView
-      style={styles.flex}
+      style={[styles.flex, { backgroundColor: colors.bg }]}
       behavior={Platform.OS === 'ios' ? 'padding' : undefined}
     >
       <ScrollView
         contentContainerStyle={styles.container}
         keyboardShouldPersistTaps="handled"
       >
-        {/* Logo */}
         <View style={styles.logoContainer}>
           <Text style={styles.logoEmoji}>🐝</Text>
-          <Text style={styles.logoTitle}>АПИ-ДОМИК</Text>
-          <Text style={styles.logoSubtitle}>Сообщество пчеловодов</Text>
+          <Text style={[styles.logoTitle, { color: colors.honey }]}>АПИ-ДОМИК</Text>
+          <Text style={[styles.logoSubtitle, { color: colors.textMuted }]}>Сообщество пчеловодов</Text>
         </View>
 
-        {/* Form */}
-        <View style={styles.form}>
-          <Text style={styles.label}>Email</Text>
+        <View style={[styles.form, { backgroundColor: colors.bgPanel, shadowColor: colors.text }]}>
+          <Text style={[styles.label, { color: colors.text }]}>Email</Text>
           <TextInput
-            style={styles.input}
+            style={[styles.input, { backgroundColor: colors.bgInput, color: colors.text, borderColor: colors.border }]}
             placeholder="your@email.com"
-            placeholderTextColor={COLORS.textLight}
+            placeholderTextColor={colors.textMuted}
             value={email}
             onChangeText={setEmail}
             keyboardType="email-address"
@@ -77,11 +76,11 @@ const LoginScreen: React.FC<Props> = ({ navigation }) => {
             editable={!loading}
           />
 
-          <Text style={styles.label}>Пароль</Text>
+          <Text style={[styles.label, { color: colors.text }]}>Пароль</Text>
           <TextInput
-            style={styles.input}
+            style={[styles.input, { backgroundColor: colors.bgInput, color: colors.text, borderColor: colors.border }]}
             placeholder="••••••••"
-            placeholderTextColor={COLORS.textLight}
+            placeholderTextColor={colors.textMuted}
             value={password}
             onChangeText={setPassword}
             secureTextEntry
@@ -91,12 +90,12 @@ const LoginScreen: React.FC<Props> = ({ navigation }) => {
           />
 
           <TouchableOpacity
-            style={[styles.button, loading && styles.buttonDisabled]}
+            style={[styles.button, { backgroundColor: colors.honey }, loading && { backgroundColor: colors.textMuted }]}
             onPress={handleLogin}
             disabled={loading}
           >
             {loading ? (
-              <ActivityIndicator color={COLORS.white} />
+              <ActivityIndicator color="#fff" />
             ) : (
               <Text style={styles.buttonText}>Войти</Text>
             )}
@@ -107,9 +106,9 @@ const LoginScreen: React.FC<Props> = ({ navigation }) => {
             onPress={() => navigation.navigate('Register')}
             disabled={loading}
           >
-            <Text style={styles.linkText}>
+            <Text style={[styles.linkText, { color: colors.textMuted }]}>
               Нет аккаунта?{' '}
-              <Text style={styles.linkTextBold}>Зарегистрироваться</Text>
+              <Text style={[styles.linkTextBold, { color: colors.honey }]}>Зарегистрироваться</Text>
             </Text>
           </TouchableOpacity>
         </View>
@@ -121,7 +120,6 @@ const LoginScreen: React.FC<Props> = ({ navigation }) => {
 const styles = StyleSheet.create({
   flex: {
     flex: 1,
-    backgroundColor: COLORS.background,
   },
   container: {
     flexGrow: 1,
@@ -140,19 +138,15 @@ const styles = StyleSheet.create({
   logoTitle: {
     fontSize: 28,
     fontWeight: '800',
-    color: COLORS.primary,
     letterSpacing: 1,
   },
   logoSubtitle: {
     fontSize: 14,
-    color: COLORS.textSecondary,
     marginTop: 4,
   },
   form: {
-    backgroundColor: COLORS.white,
     borderRadius: 20,
     padding: 24,
-    shadowColor: '#000',
     shadowOffset: { width: 0, height: 4 },
     shadowOpacity: 0.08,
     shadowRadius: 12,
@@ -161,32 +155,24 @@ const styles = StyleSheet.create({
   label: {
     fontSize: 13,
     fontWeight: '600',
-    color: COLORS.text,
     marginBottom: 6,
     marginTop: 12,
   },
   input: {
-    backgroundColor: COLORS.inputBackground,
     borderRadius: 12,
     paddingHorizontal: 14,
     paddingVertical: 12,
     fontSize: 15,
-    color: COLORS.text,
     borderWidth: 1,
-    borderColor: COLORS.border,
   },
   button: {
-    backgroundColor: COLORS.primary,
     borderRadius: 12,
     paddingVertical: 14,
     alignItems: 'center',
     marginTop: 24,
   },
-  buttonDisabled: {
-    backgroundColor: COLORS.textLight,
-  },
   buttonText: {
-    color: COLORS.white,
+    color: '#fff',
     fontSize: 16,
     fontWeight: '700',
   },
@@ -197,10 +183,8 @@ const styles = StyleSheet.create({
   },
   linkText: {
     fontSize: 14,
-    color: COLORS.textSecondary,
   },
   linkTextBold: {
-    color: COLORS.primary,
     fontWeight: '600',
   },
 });

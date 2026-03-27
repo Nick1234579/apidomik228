@@ -12,6 +12,7 @@ import { useAuthStore } from './src/stores/authStore';
 import { useThemeStore } from './src/stores/themeStore';
 import AppNavigator from './src/navigation/AppNavigator';
 import AuthNavigator from './src/navigation/AuthNavigator';
+import NetworkStatus from './src/components/NetworkStatus';
 import { COLORS } from './src/config';
 
 // Настройка поведения уведомлений
@@ -83,10 +84,11 @@ function RootNavigator() {
   }
 
   return (
-    <>
+    <View style={{ flex: 1 }}>
       <StatusBar style={isDark ? 'light' : 'dark'} backgroundColor={isDark ? '#141414' : COLORS.white} />
+      {isAuthenticated && <NetworkStatus />}
       {isAuthenticated ? <AppNavigator /> : <AuthNavigator />}
-    </>
+    </View>
   );
 }
 

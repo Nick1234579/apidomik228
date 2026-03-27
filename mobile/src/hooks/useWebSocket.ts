@@ -138,9 +138,8 @@ export function useWebSocket(onEvent: EventHandler) {
 
     const handleAppStateChange = (nextState: AppStateStatus) => {
       if (nextState === 'active' && token) {
+        reconnectAttempts = 0;
         connect(token);
-      } else if (nextState === 'background') {
-        // При уходе в фон не отключаемся — WS продолжает работать
       }
     };
 

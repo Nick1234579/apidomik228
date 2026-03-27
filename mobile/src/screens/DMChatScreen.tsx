@@ -59,6 +59,7 @@ const DMChatScreen: React.FC<Props> = ({ navigation, route }) => {
   const typingTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const inputRef = useRef<MessageInputHandle>(null);
   const flatListRef = useRef<FlatList>(null);
+  const shouldScrollToEnd = useRef(true);
 
   useEffect(() => {
     navigation.setOptions({ title: userName });
@@ -70,6 +71,7 @@ const DMChatScreen: React.FC<Props> = ({ navigation, route }) => {
       const result = await getMessages(chatId, 50);
       setMessages(result.messages.slice().reverse());
       setHasMore(result.hasMore);
+      shouldScrollToEnd.current = true;
       return result;
     },
     staleTime: 0,
@@ -91,6 +93,7 @@ const DMChatScreen: React.FC<Props> = ({ navigation, route }) => {
         if (exists) return prev;
         return [...prev, newMsg];
       });
+      shouldScrollToEnd.current = true;
       setTypingActive(false);
       markRead(chatId).catch(() => {});
     }
@@ -134,7 +137,7 @@ const DMChatScreen: React.FC<Props> = ({ navigation, route }) => {
       });
       setReplyTo(null);
       queryClient.invalidateQueries({ queryKey: ['chats'] });
-      setTimeout(() => flatListRef.current?.scrollToEnd({ animated: true }), 100);
+      shouldScrollToEnd.current = true;
     },
     onError: () => {
       Alert.alert('Ошибка', 'Не удалось отправить сообщение');
@@ -283,6 +286,9 @@ const DMChatScreen: React.FC<Props> = ({ navigation, route }) => {
         data={messages}
         keyExtractor={(item) => item.id}
         renderItem={renderItem}
+        windowSize={11}
+        maxToRenderPerBatch={15}
+        removeClippedSubviews={Platform.OS === 'android'}
         contentContainerStyle={[
           styles.list,
           messages.length === 0 && styles.listEmpty,
@@ -316,8 +322,9 @@ const DMChatScreen: React.FC<Props> = ({ navigation, route }) => {
           </View>
         }
         onContentSizeChange={() => {
-          if (!loadingMore && messages.length > 0) {
+          if (shouldScrollToEnd.current && messages.length > 0) {
             flatListRef.current?.scrollToEnd({ animated: false });
+            shouldScrollToEnd.current = false;
           }
         }}
       />

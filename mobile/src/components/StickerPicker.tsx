@@ -15,7 +15,7 @@ import { API_BASE_URL } from '../config';
 import { uploadImageFromBlob } from '../api/messages';
 import { useTheme } from '../theme/useTheme';
 
-const STICKER_COUNT = 5;
+const STICKER_COUNT = 13;
 
 interface StickerPickerProps {
   visible: boolean;
@@ -115,7 +115,8 @@ const StickerPicker: React.FC<StickerPickerProps> = ({ visible, onClose, onStick
             numColumns={3}
             contentContainerStyle={styles.grid}
             columnWrapperStyle={styles.row}
-            scrollEnabled={false}
+            scrollEnabled={true}
+            style={{ maxHeight: 340 }}
           />
 
           <Text style={[styles.hint, { color: colors.textMuted }]}>

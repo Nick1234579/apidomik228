@@ -1,6 +1,6 @@
 import React from 'react';
 import { View, Text, Image, StyleSheet } from 'react-native';
-import { COLORS } from '../config';
+import { useTheme } from '../theme/useTheme';
 
 interface AvatarProps {
   uri?: string | null;
@@ -29,6 +29,7 @@ function stringToColor(str: string): string {
 }
 
 const Avatar: React.FC<AvatarProps> = ({ uri, firstName, lastName, size = 40 }) => {
+  const { colors } = useTheme();
   const initials = getInitials(firstName, lastName);
   const bgColor = stringToColor((firstName ?? '') + (lastName ?? ''));
   const fontSize = size * 0.38;
@@ -37,7 +38,7 @@ const Avatar: React.FC<AvatarProps> = ({ uri, firstName, lastName, size = 40 }) 
     return (
       <Image
         source={{ uri }}
-        style={[styles.image, { width: size, height: size, borderRadius: size / 2 }]}
+        style={[styles.image, { width: size, height: size, borderRadius: size / 2, backgroundColor: colors.border }]}
       />
     );
   }
@@ -49,21 +50,18 @@ const Avatar: React.FC<AvatarProps> = ({ uri, firstName, lastName, size = 40 }) 
         { width: size, height: size, borderRadius: size / 2, backgroundColor: bgColor },
       ]}
     >
-      <Text style={[styles.initials, { fontSize }]}>{initials}</Text>
+      <Text style={[styles.initials, { fontSize, color: colors.white }]}>{initials}</Text>
     </View>
   );
 };
 
 const styles = StyleSheet.create({
-  image: {
-    backgroundColor: COLORS.border,
-  },
+  image: {},
   placeholder: {
     alignItems: 'center',
     justifyContent: 'center',
   },
   initials: {
-    color: COLORS.white,
     fontWeight: '700',
     letterSpacing: 0.5,
   },
