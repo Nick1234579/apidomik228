@@ -21,9 +21,13 @@ export interface WsEvent {
   payload?: any;
 }
 
+// readReceipts[chatId][userId] = lastReadAt ISO string
+type ReadReceipts = Record<string, Record<string, string>>;
+
 interface ChatState {
   messages: Record<string, Message[]>;
   typingUsers: TypingUser[];
+  readReceipts: ReadReceipts;
 
   setMessages: (chatId: string, msgs: Message[]) => void;
   prependMessages: (chatId: string, msgs: Message[]) => void;
@@ -31,12 +35,15 @@ interface ChatState {
   deleteMessage: (messageId: string, chatId: string) => void;
   updateMessage: (messageId: string, chatId: string, patch: Partial<Message>) => void;
   updateReactions: (messageId: string, reactions: MessageReaction[]) => void;
+  setReadReceipts: (chatId: string, receipts: Record<string, string>) => void;
+  updateReadReceipt: (chatId: string, userId: string, lastReadAt: string) => void;
   handleWsEvent: (event: WsEvent) => void;
 }
 
 export const useChatStore = create<ChatState>((set, get) => ({
   messages: {},
   typingUsers: [],
+  readReceipts: {},
 
   setMessages: (chatId, msgs) =>
     set((s) => ({ messages: { ...s.messages, [chatId]: msgs } })),
@@ -90,14 +97,31 @@ export const useChatStore = create<ChatState>((set, get) => ({
       return { messages: updated };
     }),
 
+  setReadReceipts: (chatId, receipts) =>
+    set((s) => ({
+      readReceipts: { ...s.readReceipts, [chatId]: receipts },
+    })),
+
+  updateReadReceipt: (chatId, userId, lastReadAt) =>
+    set((s) => ({
+      readReceipts: {
+        ...s.readReceipts,
+        [chatId]: { ...(s.readReceipts[chatId] ?? {}), [userId]: lastReadAt },
+      },
+    })),
+
   handleWsEvent: (event) => {
-    const { addMessage, deleteMessage, updateMessage, updateReactions } = get();
+    const { addMessage, deleteMessage, updateMessage, updateReactions, updateReadReceipt } = get();
 
     switch (event.type) {
       case 'message:new': {
         const raw = event.payload as RawMessage;
         const msg = normalizeMessage(raw);
         addMessage(msg);
+        if (_queryClient) {
+          _queryClient.invalidateQueries({ queryKey: ['chats'] });
+          _queryClient.invalidateQueries({ queryKey: ['unread'] });
+        }
         if (AppState.currentState === 'active' && msg.senderId) {
           playNotificationSound();
         }
@@ -106,6 +130,9 @@ export const useChatStore = create<ChatState>((set, get) => ({
       case 'message:deleted': {
         const { messageId, chatId } = event.payload as { messageId: string; chatId: string };
         deleteMessage(messageId, chatId);
+        if (_queryClient) {
+          _queryClient.invalidateQueries({ queryKey: ['chats'] });
+        }
         break;
       }
       case 'message:edit': {
@@ -128,6 +155,11 @@ export const useChatStore = create<ChatState>((set, get) => ({
         if (p.chatId && _queryClient) {
           _queryClient.invalidateQueries({ queryKey: ['pinned', p.chatId] });
         }
+        break;
+      }
+      case 'message:read': {
+        const p = event.payload as { chatId: string; userId: string; lastReadAt: string };
+        updateReadReceipt(p.chatId, p.userId, p.lastReadAt);
         break;
       }
       case 'typing:start': {

@@ -31,6 +31,7 @@ import {
   unpinMessage,
   markRead,
   reactToMessage,
+  getReadStatus,
 } from '../api/messages';
 import type { Message } from '../api/messages';
 import { useAuthStore } from '../stores/authStore';
@@ -40,6 +41,7 @@ import MessageBubble from '../components/MessageBubble';
 import MessageInput, { type MessageInputHandle } from '../components/MessageInput';
 import ChatSearchBar from '../components/ChatSearchBar';
 import ImageViewer from '../components/ImageViewer';
+import ReportModal from '../components/ReportModal';
 import { MessageSkeleton } from '../components/SkeletonLoader';
 import { useTheme } from '../theme/useTheme';
 import type { RootStackParamList } from '../navigation/AppNavigator';
@@ -58,7 +60,8 @@ const DMChatScreen: React.FC<Props> = ({ navigation, route }) => {
   const queryClient = useQueryClient();
 
   const messages = useChatStore((s) => s.messages[chatId] ?? []);
-  const { setMessages, prependMessages, addMessage } = useChatStore();
+  const { setMessages, prependMessages, addMessage, setReadReceipts } = useChatStore();
+  const readReceipts = useChatStore((s) => s.readReceipts[chatId] ?? {});
   const typingUsers = useChatStore((s) =>
     s.typingUsers.filter(
       (t) => t.chatId === chatId && t.userId !== user?.id && t.expiresAt > Date.now()
@@ -68,6 +71,7 @@ const DMChatScreen: React.FC<Props> = ({ navigation, route }) => {
   const [replyTo, setReplyTo] = useState<Message | null>(null);
   const [editingMessage, setEditingMessage] = useState<Message | null>(null);
   const [fullscreenImage, setFullscreenImage] = useState<string | null>(null);
+  const [reportMessage, setReportMessage] = useState<Message | null>(null);
   const [hasMore, setHasMore] = useState(true);
   const [loadingMore, setLoadingMore] = useState(false);
   const [showScrollBtn, setShowScrollBtn] = useState(false);
@@ -162,6 +166,13 @@ const DMChatScreen: React.FC<Props> = ({ navigation, route }) => {
     queryFn: () => getPinnedMessage(chatId),
     staleTime: 5000,
   });
+
+  // Read receipts — загрузить при входе в чат
+  useEffect(() => {
+    getReadStatus(chatId)
+      .then((receipts) => setReadReceipts(chatId, receipts))
+      .catch(() => {});
+  }, [chatId, setReadReceipts]);
 
   const clearUnread = useCallback(() => {
     // Сразу обнуляем в кэше — бейдж исчезает мгновенно
@@ -337,6 +348,8 @@ const DMChatScreen: React.FC<Props> = ({ navigation, route }) => {
         <MessageBubble
           message={item}
           currentUser={user!}
+          readReceipts={readReceipts}
+          chatType="direct"
           onReply={setReplyTo}
           onEdit={handleEditMessage}
           onDelete={(id) => deleteMutation.mutate(id)}
@@ -344,6 +357,7 @@ const DMChatScreen: React.FC<Props> = ({ navigation, route }) => {
           onReact={handleReact}
           onForward={handleForward}
           onPin={handlePin}
+          onReport={setReportMessage}
         />
         {showDate && (
           <View style={styles.dateSeparator}>
@@ -494,6 +508,16 @@ const DMChatScreen: React.FC<Props> = ({ navigation, route }) => {
             <Text style={[styles.jumpText, { color: colors.text }]}>Загрузка сообщения…</Text>
           </View>
         </View>
+      )}
+
+      {reportMessage && (
+        <ReportModal
+          visible={!!reportMessage}
+          onClose={() => setReportMessage(null)}
+          reportedUserId={reportMessage.senderId}
+          reportedUserName={`${reportMessage.sender?.firstName ?? ''} ${reportMessage.sender?.lastName ?? ''}`}
+          messageId={reportMessage.id}
+        />
       )}
     </SafeAreaView>
   );

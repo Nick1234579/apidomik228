@@ -8,6 +8,7 @@ interface UserCardProps {
   user: User;
   onPress: () => void;
   rightElement?: React.ReactNode;
+  isOnline?: boolean;
 }
 
 const roleLabels: Record<string, string> = {
@@ -16,7 +17,7 @@ const roleLabels: Record<string, string> = {
   member: '🐝 Участник',
 };
 
-const UserCard: React.FC<UserCardProps> = ({ user, onPress, rightElement }) => {
+const UserCard: React.FC<UserCardProps> = ({ user, onPress, rightElement, isOnline }) => {
   const { colors } = useTheme();
 
   return (
@@ -33,6 +34,7 @@ const UserCard: React.FC<UserCardProps> = ({ user, onPress, rightElement }) => {
         firstName={user.firstName}
         lastName={user.lastName}
         size={54}
+        isOnline={isOnline}
       />
       <View style={styles.info}>
         <Text style={[styles.name, { color: colors.text }]}>

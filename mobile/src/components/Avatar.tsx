@@ -7,6 +7,7 @@ interface AvatarProps {
   firstName?: string;
   lastName?: string;
   size?: number;
+  isOnline?: boolean;
 }
 
 function getInitials(firstName?: string, lastName?: string): string {
@@ -28,29 +29,53 @@ function stringToColor(str: string): string {
   return palette[Math.abs(hash) % palette.length]!;
 }
 
-const Avatar: React.FC<AvatarProps> = ({ uri, firstName, lastName, size = 40 }) => {
+const Avatar: React.FC<AvatarProps> = ({ uri, firstName, lastName, size = 40, isOnline }) => {
   const { colors } = useTheme();
   const initials = getInitials(firstName, lastName);
   const bgColor = stringToColor((firstName ?? '') + (lastName ?? ''));
   const fontSize = size * 0.38;
+  const dotSize = Math.max(size * 0.24, 10);
+
+  const onlineDot = isOnline ? (
+    <View
+      style={[
+        styles.onlineDot,
+        {
+          width: dotSize,
+          height: dotSize,
+          borderRadius: dotSize / 2,
+          borderWidth: 2,
+          borderColor: colors.bg,
+          bottom: 0,
+          right: 0,
+        },
+      ]}
+    />
+  ) : null;
 
   if (uri) {
     return (
-      <Image
-        source={{ uri }}
-        style={[styles.image, { width: size, height: size, borderRadius: size / 2, backgroundColor: colors.border }]}
-      />
+      <View style={{ width: size, height: size }}>
+        <Image
+          source={{ uri }}
+          style={[styles.image, { width: size, height: size, borderRadius: size / 2, backgroundColor: colors.border }]}
+        />
+        {onlineDot}
+      </View>
     );
   }
 
   return (
-    <View
-      style={[
-        styles.placeholder,
-        { width: size, height: size, borderRadius: size / 2, backgroundColor: bgColor },
-      ]}
-    >
-      <Text style={[styles.initials, { fontSize, color: colors.white }]}>{initials}</Text>
+    <View style={{ width: size, height: size }}>
+      <View
+        style={[
+          styles.placeholder,
+          { width: size, height: size, borderRadius: size / 2, backgroundColor: bgColor },
+        ]}
+      >
+        <Text style={[styles.initials, { fontSize, color: colors.white }]}>{initials}</Text>
+      </View>
+      {onlineDot}
     </View>
   );
 };
@@ -64,6 +89,10 @@ const styles = StyleSheet.create({
   initials: {
     fontWeight: '700',
     letterSpacing: 0.5,
+  },
+  onlineDot: {
+    position: 'absolute',
+    backgroundColor: '#4CAF50',
   },
 });
 

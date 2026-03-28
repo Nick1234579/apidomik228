@@ -195,7 +195,8 @@ export async function handleUploadImage(req: Request): Promise<Response> {
   const maxSize = 50 * 1024 * 1024; // 50 MB (фронт сжимает перед отправкой)
   if (file.size > maxSize) return err("Файл слишком большой (максимум 50 МБ)");
 
-  const ext = file.type.split("/")[1] ?? "jpg";
+  const extMap: Record<string, string> = { "image/jpeg": "jpg", "image/png": "png", "image/webp": "webp", "image/gif": "gif" };
+  const ext = extMap[file.type] ?? "jpg";
   const objectName = `messages/${user.sub}/${crypto.randomUUID()}.${ext}`;
   const buffer = Buffer.from(await file.arrayBuffer());
   const url = await uploadFile(objectName, buffer, file.type);
@@ -391,13 +392,52 @@ export async function handleMarkRead(req: Request): Promise<Response> {
   try { body = await req.json(); } catch { return err("Некорректный JSON"); }
   if (!body.chatId) return err("chatId обязателен");
 
-  await sql`
+  const [row] = await sql`
     INSERT INTO message_reads (user_id, chat_id, last_read_at)
     VALUES (${user.sub}, ${body.chatId}, NOW())
     ON CONFLICT (user_id, chat_id) DO UPDATE SET last_read_at = NOW()
+    RETURNING last_read_at
   `;
 
+  // Бродкастим остальным участникам чата
+  broadcast({
+    type: "message:read",
+    payload: {
+      chatId: body.chatId,
+      userId: user.sub,
+      lastReadAt: row.lastReadAt?.toISOString?.() ?? new Date().toISOString(),
+    },
+  } as any, user.sub);
+
   return ok({ ok: true });
+}
+
+// GET /api/messages/read-status — кто когда прочитал чат
+export async function handleGetReadStatus(req: Request): Promise<Response> {
+  const user = await requireAuth(req);
+  if (user instanceof Response) return user;
+
+  const url = new URL(req.url);
+  const chatId = url.searchParams.get("chatId");
+  if (!chatId) return err("chatId обязателен");
+
+  // Проверяем что пользователь является участником чата
+  const [membership] = await sql`
+    SELECT 1 FROM chat_members WHERE chat_id = ${chatId} AND user_id = ${user.sub}
+  `;
+  if (!membership) return err("Нет доступа к этому чату", 403);
+
+  const rows = await sql`
+    SELECT user_id, last_read_at
+    FROM message_reads
+    WHERE chat_id = ${chatId}
+  `;
+
+  const result: Record<string, string> = {};
+  for (const r of rows) {
+    result[r.userId] = r.lastReadAt?.toISOString?.() ?? '';
+  }
+  return ok(result);
 }
 
 // GET /api/messages/unread — количество непрочитанных по чатам

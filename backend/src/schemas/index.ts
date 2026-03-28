@@ -155,6 +155,14 @@ export const WsMessageSchema = z.discriminatedUnion("type", [
       })),
     }),
   }),
+  z.object({
+    type: z.literal("message:read"),
+    payload: z.object({
+      chatId: z.string().uuid(),
+      userId: z.string().uuid(),
+      lastReadAt: z.string(),
+    }),
+  }),
 ]);
 
 export type WsMessage = z.infer<typeof WsMessageSchema>;
@@ -195,3 +203,13 @@ export const UpdateRoleBodySchema = z.object({
 
 export type BanUserBody = z.infer<typeof BanUserBodySchema>;
 export type UpdateRoleBody = z.infer<typeof UpdateRoleBodySchema>;
+
+// ===== REPORT =====
+
+export const ReportBodySchema = z.object({
+  reportedUserId: z.string().uuid(),
+  messageId: z.string().uuid().optional(),
+  reason: z.string().min(1, "Укажите причину").max(500),
+});
+
+export type ReportBody = z.infer<typeof ReportBodySchema>;

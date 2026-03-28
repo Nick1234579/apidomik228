@@ -50,6 +50,11 @@ export async function getOnlineCount(): Promise<number> {
   return res.data.data.count;
 }
 
+export async function getOnlineUserIds(): Promise<string[]> {
+  const res = await apiClient.get<{ ok: boolean; data: string[] }>('/api/users/online');
+  return res.data.data ?? [];
+}
+
 // ===== Admin API =====
 
 export interface AdminStats {
@@ -73,6 +78,34 @@ export async function unbanUser(userId: string): Promise<void> {
 
 export async function updateUserRole(userId: string, role: string): Promise<void> {
   await apiClient.patch('/api/users/role', { userId, role });
+}
+
+// ===== Reports =====
+
+export async function reportUser(reportedUserId: string, reason: string, messageId?: string): Promise<void> {
+  await apiClient.post('/api/reports', { reportedUserId, reason, messageId });
+}
+
+// ===== Block =====
+
+export interface BlockedUser {
+  id: string;
+  firstName: string;
+  lastName: string;
+  avatarUrl: string | null;
+}
+
+export async function blockUser(userId: string): Promise<void> {
+  await apiClient.post(`/api/users/${userId}/block`);
+}
+
+export async function unblockUser(userId: string): Promise<void> {
+  await apiClient.delete(`/api/users/${userId}/block`);
+}
+
+export async function getBlockedUsers(): Promise<BlockedUser[]> {
+  const res = await apiClient.get<{ ok: boolean; data: BlockedUser[] }>('/api/users/blocked');
+  return res.data.data ?? [];
 }
 
 // ===== Account =====

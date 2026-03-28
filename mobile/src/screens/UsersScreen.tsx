@@ -15,7 +15,7 @@ import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import type { CompositeNavigationProp } from '@react-navigation/native';
 import type { BottomTabNavigationProp } from '@react-navigation/bottom-tabs';
 import { Ionicons } from '@expo/vector-icons';
-import { getUsers } from '../api/users';
+import { getUsers, getOnlineUserIds } from '../api/users';
 import { getOrCreateDirect } from '../api/chats';
 import type { User } from '../api/auth';
 import { useAuthStore } from '../stores/authStore';
@@ -40,6 +40,14 @@ const UsersScreen: React.FC<Props> = ({ navigation }) => {
     queryFn: getUsers,
     staleTime: 60000,
   });
+
+  const { data: onlineIds } = useQuery({
+    queryKey: ['onlineUsers'],
+    queryFn: getOnlineUserIds,
+    refetchInterval: 30000,
+  });
+
+  const onlineSet = React.useMemo(() => new Set(onlineIds ?? []), [onlineIds]);
 
   const openDMMutation = useMutation({
     mutationFn: (userId: string) => getOrCreateDirect(userId),
@@ -72,6 +80,7 @@ const UsersScreen: React.FC<Props> = ({ navigation }) => {
   const renderUser = ({ item }: { item: User }) => (
     <UserCard
       user={item}
+      isOnline={onlineSet.has(item.id)}
       onPress={() => {
         (navigation as NativeStackNavigationProp<RootStackParamList>).navigate('UserProfile', {
           userId: item.id,

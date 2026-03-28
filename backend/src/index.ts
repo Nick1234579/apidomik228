@@ -25,6 +25,7 @@ import {
   handleGetPinned,
   handleMarkRead,
   handleGetUnread,
+  handleGetReadStatus,
   handleSearchMessages,
   handleReactMessage,
   handleGetReactions,
@@ -44,6 +45,11 @@ import {
   handleGetOwner,
   handleGetAdminStats,
   handleGetMonthlyStats,
+  handleCreateReport,
+  handleGetReports,
+  handleBlockUser,
+  handleUnblockUser,
+  handleGetBlockedUsers,
 } from "@/routes/users";
 
 const PORT = Number(process.env["PORT"] ?? 3000);
@@ -109,6 +115,7 @@ async function dispatch(req: Request, path: string, method: string): Promise<Res
   // Messages — спецмаршруты до /:id
   if (path === "/api/messages/pinned" && method === "GET") return handleGetPinned(req);
   if (path === "/api/messages/unread" && method === "GET") return handleGetUnread(req);
+  if (path === "/api/messages/read-status" && method === "GET") return handleGetReadStatus(req);
   if (path === "/api/messages/read" && method === "POST") return handleMarkRead(req);
   if (path === "/api/messages/search" && method === "GET") return handleSearchMessages(req);
 
@@ -178,9 +185,23 @@ async function dispatch(req: Request, path: string, method: string): Promise<Res
   const userMatch = path.match(/^\/api\/users\/([0-9a-f-]{36})$/);
   if (userMatch?.[1] && method === "GET") return handleGetUser(req, userMatch[1]);
 
+  // Blocked users
+  if (path === "/api/users/blocked" && method === "GET") return handleGetBlockedUsers(req);
+
+  // Block/unblock user
+  const blockMatch = path.match(/^\/api\/users\/([0-9a-f-]{36})\/block$/);
+  if (blockMatch?.[1]) {
+    if (method === "POST") return handleBlockUser(req, blockMatch[1]);
+    if (method === "DELETE") return handleUnblockUser(req, blockMatch[1]);
+  }
+
   // Direct chat
   const directMatch = path.match(/^\/api\/users\/direct\/([0-9a-f-]{36})$/);
   if (directMatch?.[1] && method === "GET") return handleGetOrCreateDirect(req, directMatch[1]);
+
+  // Reports
+  if (path === "/api/reports" && method === "POST") return handleCreateReport(req);
+  if (path === "/api/reports" && method === "GET") return handleGetReports(req);
 
   // Push notifications
   if (path === "/api/push/subscribe" && method === "POST") return handlePushSubscribe(req);
@@ -192,6 +213,17 @@ async function dispatch(req: Request, path: string, method: string): Promise<Res
     if (auth instanceof Response) return auth;
     const { getOnlineCount } = await import("@/ws/hub");
     return new Response(JSON.stringify({ ok: true, data: { count: getOnlineCount() } }), {
+      headers: { "Content-Type": "application/json" },
+    });
+  }
+
+  // Online user IDs
+  if (path === "/api/users/online" && method === "GET") {
+    const auth = await (await import("@/middleware/guard")).requireAuth(req);
+    if (auth instanceof Response) return auth;
+    const { getOnlineUsers } = await import("@/db/redis");
+    const ids = await getOnlineUsers();
+    return new Response(JSON.stringify({ ok: true, data: ids }), {
       headers: { "Content-Type": "application/json" },
     });
   }

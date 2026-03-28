@@ -230,6 +230,13 @@ export async function markRead(chatId: string): Promise<void> {
   await apiClient.post('/api/messages/read', { chatId });
 }
 
+export async function getReadStatus(chatId: string): Promise<Record<string, string>> {
+  const res = await apiClient.get<{ ok: boolean; data: Record<string, string> }>('/api/messages/read-status', {
+    params: { chatId },
+  });
+  return res.data.data ?? {};
+}
+
 export async function editMessage(id: string, content: string): Promise<Message> {
   const res = await apiClient.patch<{ ok: boolean; data: Message }>(`/api/messages/${id}`, { content });
   return res.data.data;

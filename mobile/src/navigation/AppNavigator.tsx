@@ -12,7 +12,9 @@ import ProfileScreen from '../screens/ProfileScreen';
 import DMChatScreen from '../screens/DMChatScreen';
 import UserProfileScreen from '../screens/UserProfileScreen';
 import AdminScreen from '../screens/AdminScreen';
+import LegalScreen from '../screens/LegalScreen';
 import { useTheme } from '../theme/useTheme';
+import { useWebSocket } from '../hooks/useWebSocket';
 
 // Root stack types (modal screens on top of tabs)
 export type RootStackParamList = {
@@ -30,6 +32,7 @@ export type RootStackParamList = {
     userId: string;
   };
   Admin: undefined;
+  Legal: undefined;
 };
 
 // Tab types
@@ -95,6 +98,7 @@ const tabStyles = StyleSheet.create({
 const MainTabs: React.FC = () => {
   const { colors } = useTheme();
   const insets = useSafeAreaInsets();
+  useWebSocket(); // Глобальное подключение WS — сообщения приходят на любом табе
   const tabBarHeight = 52 + Math.max(insets.bottom, Platform.OS === 'android' ? 8 : 0);
 
   return (
@@ -235,6 +239,11 @@ const AppNavigator: React.FC = () => {
         name="Admin"
         component={AdminScreen}
         options={{ title: 'Админ-панель' }}
+      />
+      <RootStack.Screen
+        name="Legal"
+        component={LegalScreen}
+        options={{ title: 'Правовая информация' }}
       />
     </RootStack.Navigator>
   );

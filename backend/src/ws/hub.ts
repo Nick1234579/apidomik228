@@ -12,6 +12,16 @@ export interface WsData {
 
 // Карта userId → Set<ws> (один юзер может иметь несколько вкладок)
 const clients = new Map<string, Set<ServerWebSocket<WsData>>>();
+// Забаненные пользователи — не получают broadcast
+const bannedUsers = new Set<string>();
+
+export function markUserBanned(userId: string): void {
+  bannedUsers.add(canonicalUserId(userId));
+}
+
+export function markUserUnbanned(userId: string): void {
+  bannedUsers.delete(canonicalUserId(userId));
+}
 
 export function addClient(ws: ServerWebSocket<WsData>): void {
   const { userId } = ws.data;
@@ -33,6 +43,7 @@ export function broadcast(message: WsMessage, excludeUserId?: string): void {
   const exclude = excludeUserId ? canonicalUserId(excludeUserId) : undefined;
   for (const [userId, sockets] of clients) {
     if (exclude !== undefined && userId === exclude) continue;
+    if (bannedUsers.has(userId)) continue;
     for (const ws of sockets) {
       try {
         ws.send(payload);
@@ -93,6 +104,8 @@ export async function wsMessage(
   raw: string | Buffer
 ): Promise<void> {
   if (typeof raw !== "string") return;
+  // Лимит размера WS сообщения — 16 КБ
+  if (raw.length > 16384) return;
 
   let parsed: unknown;
   try {

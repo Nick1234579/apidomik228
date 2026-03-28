@@ -2,9 +2,9 @@ import { sql } from "@/db/client";
 import { uploadFile } from "@/db/minio";
 import { requireAuth } from "@/middleware/guard";
 import { requireModerator, requireOwner } from "@/middleware/guard";
-import { BanUserBodySchema, UpdateRoleBodySchema } from "@/schemas";
+import { BanUserBodySchema, UpdateRoleBodySchema, ReportBodySchema } from "@/schemas";
 import { ok, err } from "@/utils/response";
-import { broadcast, disconnectUserSockets } from "@/ws/hub";
+import { broadcast, disconnectUserSockets, markUserBanned, markUserUnbanned } from "@/ws/hub";
 import { canonicalUserId } from "@/db/userStatus";
 import { getOnlineUsers } from "@/db/redis";
 import crypto from "node:crypto";
@@ -114,7 +114,8 @@ export async function handleUploadAvatar(req: Request): Promise<Response> {
   if (!allowed.includes(file.type)) return err("Только JPEG, PNG, WebP");
   if (file.size > 5 * 1024 * 1024) return err("Максимум 5 МБ");
 
-  const ext = file.type.split("/")[1] ?? "jpg";
+  const extMap: Record<string, string> = { "image/jpeg": "jpg", "image/png": "png", "image/webp": "webp" };
+  const ext = extMap[file.type] ?? "jpg";
   const objectName = `avatars/${user.sub}/${crypto.randomUUID()}.${ext}`;
   const buffer = Buffer.from(await file.arrayBuffer());
   const url = await uploadFile(objectName, buffer, file.type);
@@ -154,6 +155,7 @@ export async function handleBanUser(req: Request): Promise<Response> {
     VALUES (${userId}::uuid, ${user.sub}::uuid, 'ban', ${reason ?? null})
   `;
 
+  markUserBanned(userId);
   broadcast({ type: "user:banned", payload: { userId } });
   disconnectUserSockets(userId);
   return ok({ ok: true });
@@ -175,6 +177,7 @@ export async function handleUnbanUser(req: Request): Promise<Response> {
     INSERT INTO ban_log (user_id, moderator_id, action)
     VALUES (${body.userId}, ${user.sub}, 'unban')
   `;
+  markUserUnbanned(body.userId);
   return ok({ ok: true });
 }
 
@@ -385,4 +388,104 @@ export async function handleGetChats(req: Request): Promise<Response> {
   });
 
   return ok(all);
+}
+
+// ===== REPORTS =====
+
+// POST /api/reports — пожаловаться на пользователя/сообщение
+export async function handleCreateReport(req: Request): Promise<Response> {
+  const user = await requireAuth(req);
+  if (user instanceof Response) return user;
+
+  const body = await req.json();
+  const parsed = ReportBodySchema.safeParse(body);
+  if (!parsed.success) return err("Укажите причину жалобы");
+
+  const { reportedUserId, messageId, reason } = parsed.data;
+  if (reportedUserId === user.sub) return err("Нельзя пожаловаться на себя");
+
+  const [target] = await sql`SELECT id FROM users WHERE id = ${reportedUserId}::uuid`;
+  if (!target) return err("Пользователь не найден", 404);
+
+  await sql`
+    INSERT INTO reports (reporter_id, reported_user_id, message_id, reason)
+    VALUES (${user.sub}::uuid, ${reportedUserId}::uuid, ${messageId ?? null}, ${reason})
+  `;
+
+  return ok({ ok: true });
+}
+
+// GET /api/reports — список жалоб (для модераторов)
+export async function handleGetReports(req: Request): Promise<Response> {
+  const user = await requireAuth(req);
+  if (user instanceof Response) return user;
+
+  const guard = requireModerator(user);
+  if (guard) return guard;
+
+  const rows = await sql`
+    SELECT
+      r.id, r.reason, r.status, r.created_at,
+      r.message_id,
+      ru.id AS reported_user_id, ru.first_name AS reported_first_name, ru.last_name AS reported_last_name,
+      rp.id AS reporter_id, rp.first_name AS reporter_first_name, rp.last_name AS reporter_last_name
+    FROM reports r
+    JOIN users ru ON ru.id = r.reported_user_id
+    JOIN users rp ON rp.id = r.reporter_id
+    ORDER BY r.created_at DESC
+    LIMIT 100
+  `;
+
+  return ok(rows);
+}
+
+// ===== BLOCK =====
+
+// POST /api/users/:id/block — заблокировать пользователя
+export async function handleBlockUser(req: Request, blockedId: string): Promise<Response> {
+  const user = await requireAuth(req);
+  if (user instanceof Response) return user;
+
+  if (blockedId === user.sub) return err("Нельзя заблокировать себя");
+
+  const [target] = await sql`SELECT id, role FROM users WHERE id = ${blockedId}::uuid`;
+  if (!target) return err("Пользователь не найден", 404);
+  if (target.role === "owner") return err("Нельзя заблокировать владельца", 403);
+
+  await sql`
+    INSERT INTO blocked_users (blocker_id, blocked_id)
+    VALUES (${user.sub}::uuid, ${blockedId}::uuid)
+    ON CONFLICT DO NOTHING
+  `;
+
+  return ok({ ok: true });
+}
+
+// DELETE /api/users/:id/block — разблокировать пользователя
+export async function handleUnblockUser(req: Request, blockedId: string): Promise<Response> {
+  const user = await requireAuth(req);
+  if (user instanceof Response) return user;
+
+  await sql`
+    DELETE FROM blocked_users
+    WHERE blocker_id = ${user.sub}::uuid AND blocked_id = ${blockedId}::uuid
+  `;
+
+  return ok({ ok: true });
+}
+
+// GET /api/users/blocked — список заблокированных
+export async function handleGetBlockedUsers(req: Request): Promise<Response> {
+  const user = await requireAuth(req);
+  if (user instanceof Response) return user;
+
+  const rows = await sql`
+    SELECT u.id, u.first_name, u.last_name, u.avatar_url
+    FROM blocked_users bu
+    JOIN users u ON u.id = bu.blocked_id
+    WHERE bu.blocker_id = ${user.sub}::uuid
+    ORDER BY bu.created_at DESC
+  `;
+
+  return ok(rows);
 }

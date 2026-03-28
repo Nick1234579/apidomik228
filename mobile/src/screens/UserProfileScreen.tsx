@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useState } from 'react';
 import {
   View,
   Text,
@@ -9,14 +9,15 @@ import {
   SafeAreaView,
   Alert,
 } from 'react-native';
-import { useQuery, useMutation } from '@tanstack/react-query';
+import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import type { RouteProp } from '@react-navigation/native';
 import { Ionicons } from '@expo/vector-icons';
-import { getUserById } from '../api/users';
+import { getUserById, blockUser, unblockUser, getBlockedUsers } from '../api/users';
 import { getOrCreateDirect } from '../api/chats';
 import { useAuthStore } from '../stores/authStore';
 import Avatar from '../components/Avatar';
+import ReportModal from '../components/ReportModal';
 import { useTheme } from '../theme/useTheme';
 import type { RootStackParamList } from '../navigation/AppNavigator';
 
@@ -35,11 +36,36 @@ const UserProfileScreen: React.FC<Props> = ({ navigation, route }) => {
   const { userId } = route.params;
   const { user: currentUser } = useAuthStore();
   const { colors } = useTheme();
+  const queryClient = useQueryClient();
+  const [reportVisible, setReportVisible] = useState(false);
 
   const { data: profile, isLoading, error } = useQuery({
     queryKey: ['user', userId],
     queryFn: () => getUserById(userId),
     staleTime: 60000,
+  });
+
+  const { data: blockedUsers } = useQuery({
+    queryKey: ['blockedUsers'],
+    queryFn: getBlockedUsers,
+    staleTime: 30000,
+  });
+
+  const isBlocked = blockedUsers?.some((u) => u.id === userId) ?? false;
+
+  const blockMutation = useMutation({
+    mutationFn: () => (isBlocked ? unblockUser(userId) : blockUser(userId)),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['blockedUsers'] });
+      Alert.alert(isBlocked ? 'Разблокировано' : 'Заблокировано',
+        isBlocked
+          ? `${profile?.firstName} разблокирован(а)`
+          : `${profile?.firstName} заблокирован(а)`
+      );
+    },
+    onError: () => {
+      Alert.alert('Ошибка', 'Не удалось выполнить действие');
+    },
   });
 
   const openDMMutation = useMutation({
@@ -55,6 +81,21 @@ const UserProfileScreen: React.FC<Props> = ({ navigation, route }) => {
       Alert.alert('Ошибка', 'Не удалось открыть чат');
     },
   });
+
+  const handleBlock = () => {
+    if (isBlocked) {
+      blockMutation.mutate();
+    } else {
+      Alert.alert(
+        'Заблокировать',
+        `Заблокировать ${profile?.firstName} ${profile?.lastName}? Вы не будете получать сообщения от этого пользователя.`,
+        [
+          { text: 'Отмена', style: 'cancel' },
+          { text: 'Заблокировать', style: 'destructive', onPress: () => blockMutation.mutate() },
+        ]
+      );
+    }
+  };
 
   if (isLoading) {
     return (
@@ -130,7 +171,7 @@ const UserProfileScreen: React.FC<Props> = ({ navigation, route }) => {
           )}
         </View>
 
-        {/* Написать сообщение */}
+        {/* Действия */}
         {!isCurrentUser && (
           <View style={[styles.section, { backgroundColor: colors.bg, borderColor: colors.border }]}>
             <TouchableOpacity
@@ -148,9 +189,48 @@ const UserProfileScreen: React.FC<Props> = ({ navigation, route }) => {
                 </>
               )}
             </TouchableOpacity>
+
+            <View style={styles.actionRow}>
+              <TouchableOpacity
+                style={[styles.actionButton, { backgroundColor: colors.bgInput, borderColor: colors.border }]}
+                onPress={handleBlock}
+                disabled={blockMutation.isPending}
+                activeOpacity={0.7}
+              >
+                <Ionicons
+                  name={isBlocked ? 'checkmark-circle-outline' : 'ban'}
+                  size={18}
+                  color={isBlocked ? colors.success : colors.error}
+                />
+                <Text style={[styles.actionButtonText, { color: isBlocked ? colors.success : colors.error }]}>
+                  {isBlocked ? 'Разблокировать' : 'Заблокировать'}
+                </Text>
+              </TouchableOpacity>
+
+              <TouchableOpacity
+                style={[styles.actionButton, { backgroundColor: colors.bgInput, borderColor: colors.border }]}
+                onPress={() => setReportVisible(true)}
+                activeOpacity={0.7}
+              >
+                <Ionicons name="flag-outline" size={18} color={colors.error} />
+                <Text style={[styles.actionButtonText, { color: colors.error }]}>
+                  Пожаловаться
+                </Text>
+              </TouchableOpacity>
+            </View>
           </View>
         )}
       </ScrollView>
+
+      {/* Report modal */}
+      {profile && (
+        <ReportModal
+          visible={reportVisible}
+          onClose={() => setReportVisible(false)}
+          reportedUserId={userId}
+          reportedUserName={`${profile.firstName} ${profile.lastName}`}
+        />
+      )}
     </SafeAreaView>
   );
 };
@@ -237,6 +317,25 @@ const styles = StyleSheet.create({
     color: '#fff',
     fontSize: 16,
     fontWeight: '700',
+  },
+  actionRow: {
+    flexDirection: 'row',
+    gap: 10,
+    marginTop: 12,
+  },
+  actionButton: {
+    flex: 1,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 6,
+    paddingVertical: 12,
+    borderRadius: 12,
+    borderWidth: 1,
+  },
+  actionButtonText: {
+    fontSize: 13,
+    fontWeight: '600',
   },
   errorText: {
     fontSize: 16,

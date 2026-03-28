@@ -1,6 +1,12 @@
 import { jwtVerify, SignJWT } from "jose";
 import type { UserRole } from "@/schemas";
 
+const isProd = process.env["NODE_ENV"] === "production";
+
+if (isProd && (!process.env["JWT_SECRET"] || !process.env["JWT_REFRESH_SECRET"])) {
+  throw new Error("JWT_SECRET and JWT_REFRESH_SECRET must be set in production!");
+}
+
 const JWT_SECRET = new TextEncoder().encode(
   process.env["JWT_SECRET"] ?? "dev_secret_change_me"
 );

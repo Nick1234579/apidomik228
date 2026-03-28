@@ -148,7 +148,11 @@ const ChatsScreen: React.FC<Props> = ({ navigation }) => {
           : dayjs(lastMsg.createdAt).format('D MMM')
       : '';
 
-    const preview = lastMsg ? lastMsg.content : 'Нет сообщений';
+    const preview = lastMsg
+      ? lastMsg.type === 'image'
+        ? lastMsg.content?.includes('sticker') ? '🐝 Стикер' : '🖼 Изображение'
+        : lastMsg.content
+      : 'Нет сообщений';
 
     const handlePress = () => {
       if (isGroup) {

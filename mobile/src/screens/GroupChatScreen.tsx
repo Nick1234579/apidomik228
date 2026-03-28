@@ -42,6 +42,7 @@ import MessageInput, { type MessageInputHandle } from '../components/MessageInpu
 import ChatSearchBar from '../components/ChatSearchBar';
 import OwnerBanner from '../components/OwnerBanner';
 import ImageViewer from '../components/ImageViewer';
+import ReportModal from '../components/ReportModal';
 import { MessageSkeleton } from '../components/SkeletonLoader';
 import { useTheme } from '../theme/useTheme';
 import { GROUP_CHAT_ID } from '../config';
@@ -64,6 +65,7 @@ const GroupChatScreen: React.FC = () => {
   const [replyTo, setReplyTo] = useState<Message | null>(null);
   const [editingMessage, setEditingMessage] = useState<Message | null>(null);
   const [fullscreenImage, setFullscreenImage] = useState<string | null>(null);
+  const [reportMessage, setReportMessage] = useState<Message | null>(null);
   const [hasMore, setHasMore] = useState(true);
   const [loadingMore, setLoadingMore] = useState(false);
   const [showScrollBtn, setShowScrollBtn] = useState(false);
@@ -328,6 +330,7 @@ const GroupChatScreen: React.FC = () => {
         <MessageBubble
           message={item}
           currentUser={user!}
+          chatType="group"
           onReply={setReplyTo}
           onEdit={handleEditMessage}
           onDelete={(id) => deleteMutation.mutate(id)}
@@ -335,6 +338,7 @@ const GroupChatScreen: React.FC = () => {
           onReact={handleReact}
           onForward={handleForward}
           onPin={handlePin}
+          onReport={setReportMessage}
         />
         {showDate && (
           <View style={styles.dateSeparator}>
@@ -504,6 +508,16 @@ const GroupChatScreen: React.FC = () => {
             <Text style={[styles.jumpText, { color: colors.text }]}>Загрузка сообщения…</Text>
           </View>
         </View>
+      )}
+
+      {reportMessage && (
+        <ReportModal
+          visible={!!reportMessage}
+          onClose={() => setReportMessage(null)}
+          reportedUserId={reportMessage.senderId}
+          reportedUserName={`${reportMessage.sender?.firstName ?? ''} ${reportMessage.sender?.lastName ?? ''}`}
+          messageId={reportMessage.id}
+        />
       )}
     </SafeAreaView>
   );

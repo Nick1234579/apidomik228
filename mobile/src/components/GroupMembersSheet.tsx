@@ -13,6 +13,7 @@ import {
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Ionicons } from '@expo/vector-icons';
 import { getGroupMembers, removeGroupMember, type GroupMember } from '../api/chats';
+import { getOnlineUserIds } from '../api/users';
 import Avatar from './Avatar';
 import { useTheme } from '../theme/useTheme';
 import { useAuthStore } from '../stores/authStore';
@@ -41,6 +42,15 @@ const GroupMembersSheet: React.FC<GroupMembersSheetProps> = ({ chatId, visible, 
     enabled: visible,
   });
 
+  const { data: onlineIds } = useQuery({
+    queryKey: ['onlineUsers'],
+    queryFn: getOnlineUserIds,
+    refetchInterval: 30000,
+    enabled: visible,
+  });
+
+  const onlineSet = React.useMemo(() => new Set(onlineIds ?? []), [onlineIds]);
+
   const handleRemove = (member: GroupMember) => {
     Alert.alert(
       'Удалить участника',
@@ -67,7 +77,7 @@ const GroupMembersSheet: React.FC<GroupMembersSheetProps> = ({ chatId, visible, 
     const isMe = item.id === user?.id;
     return (
       <View style={[styles.memberRow, { borderBottomColor: colors.border }]}>
-        <Avatar uri={item.avatarUrl} firstName={item.firstName} lastName={item.lastName} size={40} />
+        <Avatar uri={item.avatarUrl} firstName={item.firstName} lastName={item.lastName} size={40} isOnline={onlineSet.has(item.id)} />
         <View style={styles.memberInfo}>
           <Text style={[styles.memberName, { color: colors.text }]}>
             {ROLE_EMOJI[item.role] ?? ''} {item.firstName} {item.lastName}
@@ -103,7 +113,11 @@ const GroupMembersSheet: React.FC<GroupMembersSheetProps> = ({ chatId, visible, 
           </View>
         ) : (
           <FlatList
-            data={members}
+            data={[...members].sort((a, b) => {
+              const aOnline = onlineSet.has(a.id) ? 0 : 1;
+              const bOnline = onlineSet.has(b.id) ? 0 : 1;
+              return aOnline - bOnline;
+            })}
             keyExtractor={(item) => item.id}
             renderItem={renderMember}
             contentContainerStyle={styles.list}

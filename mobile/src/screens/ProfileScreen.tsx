@@ -11,10 +11,10 @@ import {
   SafeAreaView,
   Switch,
 } from 'react-native';
-import { useMutation } from '@tanstack/react-query';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import * as ImagePicker from 'expo-image-picker';
 import { Ionicons } from '@expo/vector-icons';
-import { updateProfile, uploadAvatar, deleteAccount } from '../api/users';
+import { updateProfile, uploadAvatar, deleteAccount, getBlockedUsers, unblockUser, type BlockedUser } from '../api/users';
 import { useAuthStore } from '../stores/authStore';
 import { useNavigation } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
@@ -29,6 +29,34 @@ const ProfileScreen: React.FC = () => {
   const { user, setUser, logout } = useAuthStore();
   const { isDark, toggle: toggleTheme } = useThemeStore();
   const { colors } = useTheme();
+  const queryClient = useQueryClient();
+
+  const { data: blockedUsers } = useQuery({
+    queryKey: ['blockedUsers'],
+    queryFn: getBlockedUsers,
+    staleTime: 30000,
+  });
+
+  const handleUnblock = (blocked: BlockedUser) => {
+    Alert.alert(
+      'Разблокировать',
+      `Разблокировать ${blocked.firstName} ${blocked.lastName}?`,
+      [
+        { text: 'Отмена', style: 'cancel' },
+        {
+          text: 'Разблокировать',
+          onPress: async () => {
+            try {
+              await unblockUser(blocked.id);
+              queryClient.invalidateQueries({ queryKey: ['blockedUsers'] });
+            } catch {
+              Alert.alert('Ошибка', 'Не удалось разблокировать');
+            }
+          },
+        },
+      ]
+    );
+  };
   const [editing, setEditing] = useState(false);
   const [firstName, setFirstName] = useState(user?.firstName ?? '');
   const [lastName, setLastName] = useState(user?.lastName ?? '');
@@ -279,6 +307,32 @@ const ProfileScreen: React.FC = () => {
           </View>
         </View>
 
+        {/* Заблокированные пользователи */}
+        {blockedUsers && blockedUsers.length > 0 && (
+          <View style={[styles.section, { backgroundColor: colors.bg, borderColor: colors.border }]}>
+            <Text style={[styles.sectionTitle, { color: colors.text }]}>Заблокированные</Text>
+            {blockedUsers.map((blocked) => (
+              <View key={blocked.id} style={[styles.blockedRow, { borderBottomColor: colors.border }]}>
+                <Avatar
+                  uri={blocked.avatarUrl}
+                  firstName={blocked.firstName}
+                  lastName={blocked.lastName}
+                  size={40}
+                />
+                <Text style={[styles.blockedName, { color: colors.text }]}>
+                  {blocked.firstName} {blocked.lastName}
+                </Text>
+                <TouchableOpacity
+                  style={[styles.unblockButton, { backgroundColor: colors.bgInput, borderColor: colors.border }]}
+                  onPress={() => handleUnblock(blocked)}
+                >
+                  <Text style={[styles.unblockText, { color: colors.success }]}>Разблокировать</Text>
+                </TouchableOpacity>
+              </View>
+            ))}
+          </View>
+        )}
+
         {/* Админ-панель (только для owner/moderator) */}
         {(user.role === 'owner' || user.role === 'moderator') && (
           <View style={[styles.section, { backgroundColor: colors.bg, borderColor: colors.border }]}>
@@ -291,6 +345,17 @@ const ProfileScreen: React.FC = () => {
             </TouchableOpacity>
           </View>
         )}
+
+        {/* Правовая информация */}
+        <View style={[styles.section, { backgroundColor: colors.bg, borderColor: colors.border }]}>
+          <TouchableOpacity
+            style={styles.logoutButton}
+            onPress={() => navigation.navigate('Legal' as any)}
+          >
+            <Ionicons name="document-text-outline" size={24} color={colors.textMuted} />
+            <Text style={[styles.logoutText, { color: colors.text }]}>Условия и конфиденциальность</Text>
+          </TouchableOpacity>
+        </View>
 
         {/* Выход */}
         <View style={[styles.section, { backgroundColor: colors.bg, borderColor: colors.border }]}>
@@ -513,6 +578,28 @@ const styles = StyleSheet.create({
   logoutText: {
     fontSize: 18,
     fontWeight: '500',
+  },
+  blockedRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    paddingVertical: 10,
+    borderBottomWidth: StyleSheet.hairlineWidth,
+    gap: 10,
+  },
+  blockedName: {
+    flex: 1,
+    fontSize: 15,
+    fontWeight: '500',
+  },
+  unblockButton: {
+    paddingHorizontal: 12,
+    paddingVertical: 6,
+    borderRadius: 16,
+    borderWidth: 1,
+  },
+  unblockText: {
+    fontSize: 13,
+    fontWeight: '600',
   },
 });
 

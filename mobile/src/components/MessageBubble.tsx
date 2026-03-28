@@ -31,6 +31,8 @@ interface Reaction {
 interface MessageBubbleProps {
   message: Message;
   currentUser: User;
+  readReceipts?: Record<string, string>; // userId → lastReadAt
+  chatType?: 'direct' | 'group';
   onReply?: (message: Message) => void;
   onDelete?: (messageId: string) => void;
   onEdit?: (message: Message) => void;
@@ -38,11 +40,14 @@ interface MessageBubbleProps {
   onReact?: (messageId: string, emoji: string) => void;
   onForward?: (message: Message) => void;
   onPin?: (messageId: string) => void;
+  onReport?: (message: Message) => void;
 }
 
 const MessageBubble: React.FC<MessageBubbleProps> = ({
   message,
   currentUser,
+  readReceipts,
+  chatType,
   onReply,
   onDelete,
   onEdit,
@@ -50,9 +55,22 @@ const MessageBubble: React.FC<MessageBubbleProps> = ({
   onReact,
   onForward,
   onPin,
+  onReport,
 }) => {
   const { colors } = useTheme();
   const isOwn = message.senderId === currentUser.id;
+
+  // Определяем статус прочтения для своих сообщений в ЛС
+  const isRead = (() => {
+    if (!isOwn || chatType !== 'direct' || !readReceipts) return false;
+    // Ищем lastReadAt собеседника (не свой)
+    for (const [userId, lastReadAt] of Object.entries(readReceipts)) {
+      if (userId !== currentUser.id && lastReadAt) {
+        return new Date(message.createdAt) <= new Date(lastReadAt);
+      }
+    }
+    return false;
+  })();
   const swipeableRef = useRef<Swipeable>(null);
 
   if (message.type === 'system') {
@@ -166,6 +184,13 @@ const MessageBubble: React.FC<MessageBubbleProps> = ({
       });
     }
 
+    if (!isOwn && onReport) {
+      actions.push({
+        text: '🚩 Пожаловаться',
+        onPress: () => onReport(message),
+      });
+    }
+
     if (isOwn && onDelete) {
       actions.push({
         text: 'Удалить',
@@ -250,8 +275,11 @@ const MessageBubble: React.FC<MessageBubbleProps> = ({
             {timeStr}
           </Text>
           {isOwn && (
-            <Text style={[styles.statusText, styles.ownTime]}>
-              {' '}✓✓
+            <Text style={[
+              styles.statusText,
+              isRead ? { color: '#4FC3F7' } : styles.ownTime,
+            ]}>
+              {chatType === 'direct' ? (isRead ? ' ✓✓' : ' ✓') : ' ✓'}
             </Text>
           )}
         </View>

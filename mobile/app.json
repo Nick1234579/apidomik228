@@ -23,7 +23,14 @@
       "package": "ru.apidome.app"
     },
     "plugins": [
-      "expo-notifications"
+      "expo-notifications",
+      [
+        "expo-media-library",
+        {
+          "photosPermission": "Разрешить АПИ-Домик доступ к фото.",
+          "microphonePermission": "Разрешить АПИ-Домик доступ к микрофону."
+        }
+      ]
     ]
   }
 }
