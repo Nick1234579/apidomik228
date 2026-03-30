@@ -34,8 +34,12 @@ export function cors(origin = "*"): Record<string, string> {
 export function corsForRequest(req: Request): Record<string, string> {
   const envOrigin = process.env["FRONTEND_URL"] ?? "http://localhost:5173";
   const origin = req.headers.get("origin");
+  const wwwOrigin = envOrigin.includes("://www.")
+    ? envOrigin.replace("://www.", "://")
+    : envOrigin.replace("://", "://www.");
   const allow = new Set([
     envOrigin,
+    wwwOrigin,
     "http://localhost",
     "http://localhost:5173",
     "http://localhost:5174",
