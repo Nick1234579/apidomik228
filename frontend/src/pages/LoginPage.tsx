@@ -59,6 +59,11 @@ export default function LoginPage() {
           <p className={styles.switchLink}>
             <Link to="/recovery">Забыли пароль?</Link>
           </p>
+          <p className={styles.legalLinks}>
+            <a href="/privacy.html" target="_blank" rel="noopener noreferrer">Политика конфиденциальности</a>
+            {" | "}
+            <a href="/terms.html" target="_blank" rel="noopener noreferrer">Условия использования</a>
+          </p>
         </form>
       </div>
     </div>

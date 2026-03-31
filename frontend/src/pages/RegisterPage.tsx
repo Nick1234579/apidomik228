@@ -13,6 +13,7 @@ export default function RegisterPage() {
     firstName: "",
     lastName: "",
   });
+  const [agreed, setAgreed] = useState(false);
 
   const set = (field: keyof typeof form) => (e: React.ChangeEvent<HTMLInputElement>) =>
     setForm((f) => ({ ...f, [field]: e.target.value }));
@@ -78,7 +79,17 @@ export default function RegisterPage() {
             autoComplete="new-password"
           />
 
-          <Button type="submit" variant="navy" fullWidth loading={register.isPending}>
+          <label className={styles.checkbox}>
+            <input type="checkbox" checked={agreed} onChange={(e) => setAgreed(e.target.checked)} />
+            <span>
+              Я соглашаюсь с{" "}
+              <a href="/terms.html" target="_blank" rel="noopener noreferrer">условиями использования</a>
+              {" "}и{" "}
+              <a href="/privacy.html" target="_blank" rel="noopener noreferrer">политикой конфиденциальности</a>
+            </span>
+          </label>
+
+          <Button type="submit" variant="navy" fullWidth loading={register.isPending} disabled={!agreed}>
             Зарегистрироваться
           </Button>
 

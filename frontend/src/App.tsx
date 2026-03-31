@@ -1,6 +1,7 @@
 import { Routes, Route, Navigate } from "react-router-dom";
 import { useAuthStore } from "@/stores/authStore";
 import { useMe } from "@/hooks/useAuth";
+import { CookieBanner } from "@/components/ui/CookieBanner";
 import LoginPage from "@/pages/LoginPage";
 import RegisterPage from "@/pages/RegisterPage";
 import RecoveryPage from "@/pages/RecoveryPage";
@@ -20,6 +21,8 @@ function App() {
   useMe();
 
   return (
+    <>
+    <CookieBanner />
     <Routes>
       <Route path="/login" element={<LoginPage />} />
       <Route path="/register" element={<RegisterPage />} />
@@ -66,6 +69,7 @@ function App() {
       />
       <Route path="*" element={<Navigate to="/" replace />} />
     </Routes>
+    </>
   );
 }
 
