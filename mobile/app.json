@@ -13,14 +13,27 @@
     },
     "ios": {
       "supportsTablet": false,
-      "bundleIdentifier": "ru.apidome.app"
+      "bundleIdentifier": "ru.apidome.app",
+      "infoPlist": {
+        "NSCameraUsageDescription": "Разрешить АПИ-Домик доступ к камере для отправки фото.",
+        "NSPhotoLibraryUsageDescription": "Разрешить АПИ-Домик доступ к фото для отправки изображений.",
+        "NSMicrophoneUsageDescription": "Разрешить АПИ-Домик доступ к микрофону."
+      }
     },
     "android": {
       "adaptiveIcon": {
         "foregroundImage": "./assets/adaptive-icon.png",
         "backgroundColor": "#FFF9F0"
       },
-      "package": "ru.apidome.app"
+      "package": "ru.apidome.app",
+      "permissions": [
+        "CAMERA",
+        "READ_EXTERNAL_STORAGE",
+        "WRITE_EXTERNAL_STORAGE",
+        "RECORD_AUDIO",
+        "VIBRATE",
+        "RECEIVE_BOOT_COMPLETED"
+      ]
     },
     "plugins": [
       "expo-notifications",
