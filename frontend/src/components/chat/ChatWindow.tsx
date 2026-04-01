@@ -153,6 +153,8 @@ export function ChatWindow({
   const [showStickers, setShowStickers] = useState(false);
   const [showEmojis, setShowEmojis] = useState(false);
   const [showMembers, setShowMembers] = useState(false);
+  const [showInviteModal, setShowInviteModal] = useState(false);
+  const [inviteSelected, setInviteSelected] = useState<string[]>([]);
 
   const { sendEvent } = useWebSocket({
     onEvent: useCallback((event: WsEvent) => {
@@ -181,6 +183,25 @@ export function ChatWindow({
     queryKey: ["chat-members", chatId],
     queryFn: () => api.get<GroupMember[]>(`/chats/${chatId}/members`),
     enabled: isGroupChat && showMembers,
+  });
+
+  // Все пользователи для модалки приглашения
+  interface UserItem { id: string; firstName: string; lastName: string; avatarUrl: string | null; role: string; status: string; }
+  const { data: allUsers = [] } = useQuery<UserItem[]>({
+    queryKey: ["users"],
+    queryFn: () => api.get<UserItem[]>("/users"),
+    enabled: showInviteModal,
+  });
+
+  const inviteMutation = useMutation({
+    mutationFn: (userIds: string[]) => api.post(`/chats/${chatId}/invite`, { userIds }),
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ["chat-members", chatId] });
+      toast.success("Участники добавлены");
+      setShowInviteModal(false);
+      setInviteSelected([]);
+    },
+    onError: (e: any) => toast.error(e.message ?? "Ошибка"),
   });
 
   // When editing message changes, pre-fill textarea
@@ -470,8 +491,18 @@ export function ChatWindow({
           background: "var(--color-bg-panel)", borderBottom: "1px solid var(--color-border)",
           padding: "8px 16px", maxHeight: 220, overflowY: "auto",
         }}>
-          <div style={{ fontSize: 13, fontWeight: 600, color: "var(--color-text-muted)", marginBottom: 6 }}>
-            Участники ({groupMembers.length})
+          <div style={{ fontSize: 13, fontWeight: 600, color: "var(--color-text-muted)", marginBottom: 6, display: "flex", alignItems: "center", justifyContent: "space-between" }}>
+            <span>Участники ({groupMembers.length})</span>
+            {isMod && (
+              <button
+                onClick={() => { setShowInviteModal(true); setInviteSelected([]); }}
+                style={{
+                  background: "var(--color-honey)", border: "none", cursor: "pointer",
+                  color: "#fff", fontSize: 12, fontWeight: 600, padding: "3px 10px",
+                  borderRadius: 6, lineHeight: 1.4,
+                }}
+              >+ Добавить</button>
+            )}
           </div>
           {groupMembers.length === 0 && (
             <div style={{ fontSize: 13, color: "var(--color-text-muted)" }}>Загрузка...</div>
@@ -509,6 +540,62 @@ export function ChatWindow({
               )}
             </div>
           ))}
+        </div>
+      )}
+
+      {/* Модалка добавления участников */}
+      {showInviteModal && (
+        <div onClick={() => setShowInviteModal(false)} style={{
+          position: "fixed", inset: 0, background: "rgba(0,0,0,0.5)",
+          zIndex: 999, display: "flex", alignItems: "center", justifyContent: "center", padding: 20,
+        }}>
+          <div onClick={(e) => e.stopPropagation()} style={{
+            background: "var(--color-bg-panel)", borderRadius: 16, padding: 24,
+            width: "100%", maxWidth: 400, maxHeight: "70vh", display: "flex", flexDirection: "column",
+          }}>
+            <h3 style={{ margin: "0 0 12px", fontSize: 16 }}>Добавить участников</h3>
+            <div style={{ flex: 1, overflowY: "auto", marginBottom: 12 }}>
+              {allUsers
+                .filter((u) => u.status !== "banned" && !groupMembers.some((m) => m.id === u.id))
+                .map((u) => (
+                  <label key={u.id} style={{
+                    display: "flex", alignItems: "center", gap: 8, padding: "6px 0", cursor: "pointer",
+                  }}>
+                    <input
+                      type="checkbox"
+                      checked={inviteSelected.includes(u.id)}
+                      onChange={(e) => {
+                        if (e.target.checked) setInviteSelected((s) => [...s, u.id]);
+                        else setInviteSelected((s) => s.filter((id) => id !== u.id));
+                      }}
+                      style={{ accentColor: "var(--color-honey)" }}
+                    />
+                    <Avatar src={u.avatarUrl ?? undefined} firstName={u.firstName} lastName={u.lastName} size="sm" />
+                    <span style={{ fontSize: 14 }}>{u.firstName} {u.lastName}</span>
+                  </label>
+                ))}
+              {allUsers.filter((u) => u.status !== "banned" && !groupMembers.some((m) => m.id === u.id)).length === 0 && (
+                <div style={{ fontSize: 13, color: "var(--color-text-muted)", padding: 8 }}>Все пользователи уже в группе</div>
+              )}
+            </div>
+            <div style={{ display: "flex", gap: 8, justifyContent: "flex-end" }}>
+              <button onClick={() => setShowInviteModal(false)} style={{
+                padding: "8px 16px", border: "1px solid var(--color-border)", background: "none",
+                borderRadius: 8, cursor: "pointer", color: "var(--color-text)",
+              }}>Отмена</button>
+              <button
+                onClick={() => inviteMutation.mutate(inviteSelected)}
+                disabled={inviteSelected.length === 0 || inviteMutation.isPending}
+                style={{
+                  padding: "8px 16px", border: "none", borderRadius: 8, cursor: "pointer",
+                  background: inviteSelected.length > 0 ? "var(--color-honey)" : "#ccc",
+                  color: "#fff", fontWeight: 600,
+                }}
+              >
+                {inviteMutation.isPending ? "Добавляю..." : `Добавить (${inviteSelected.length})`}
+              </button>
+            </div>
+          </div>
         </div>
       )}
 
