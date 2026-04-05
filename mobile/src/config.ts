@@ -31,7 +31,7 @@ const LOCAL_PORT = 3000;
 const USE_PRODUCTION = false;
 
 // ← Замените на ваш реальный домен/IP продакшн-сервера
-const PRODUCTION_URL = 'https://api.yourdomain.ru';
+const PRODUCTION_URL = 'https://api-domik72.ru';
 
 export const API_BASE_URL = USE_PRODUCTION
   ? PRODUCTION_URL

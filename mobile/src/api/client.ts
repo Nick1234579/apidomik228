@@ -30,7 +30,7 @@ apiClient.interceptors.request.use(
 apiClient.interceptors.response.use(
   (response) => response,
   async (error: AxiosError) => {
-    console.log('API ERROR:', error.config?.method, error.config?.url, error.response?.status, JSON.stringify(error.response?.data).slice(0, 200));
+    console.log('API ERROR:', error.config?.method, error.config?.url, error.response?.status, JSON.stringify(error.response?.data ?? '').slice(0, 200));
     if (error.response?.status === 401) {
       // Удаляем токен при 401
       await AsyncStorage.removeItem('accessToken');
