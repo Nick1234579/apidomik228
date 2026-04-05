@@ -28,7 +28,7 @@ const LOCAL_IP = '192.168.31.126';
 const LOCAL_PORT = 3000;
 
 // Установите true для использования продакшн сервера (VDS/VPS)
-const USE_PRODUCTION = false;
+const USE_PRODUCTION = true;
 
 // ← Замените на ваш реальный домен/IP продакшн-сервера
 const PRODUCTION_URL = 'https://api-domik72.ru';
