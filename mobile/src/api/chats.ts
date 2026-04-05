@@ -114,3 +114,7 @@ export async function getGroupMembers(chatId: string): Promise<GroupMember[]> {
 export async function removeGroupMember(chatId: string, userId: string): Promise<void> {
   await apiClient.delete(`/api/chats/${chatId}/members/${userId}`);
 }
+
+export async function inviteToGroup(chatId: string, userIds: string[]): Promise<void> {
+  await apiClient.post(`/api/chats/${chatId}/invite`, { userIds });
+}

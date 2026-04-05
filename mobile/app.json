@@ -25,6 +25,7 @@
         "foregroundImage": "./assets/adaptive-icon.png",
         "backgroundColor": "#FFF9F0"
       },
+      "versionCode": 2,
       "package": "ru.apidome.app",
       "permissions": [
         "CAMERA",

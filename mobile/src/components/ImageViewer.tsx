@@ -163,7 +163,7 @@ const styles = StyleSheet.create({
   },
   bottomBar: {
     position: 'absolute',
-    bottom: Platform.OS === 'ios' ? 40 : 24,
+    bottom: Platform.OS === 'ios' ? 40 : 60,
     left: 0,
     right: 0,
     alignItems: 'center',

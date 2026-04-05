@@ -10,10 +10,11 @@ import {
   Alert,
   Animated,
   Modal,
-  SafeAreaView,
   FlatList,
   ActivityIndicator,
+  Platform,
 } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
 import { Swipeable } from 'react-native-gesture-handler';
 import { Ionicons } from '@expo/vector-icons';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
@@ -254,11 +255,9 @@ const ChatsScreen: React.FC<Props> = ({ navigation }) => {
             </TouchableOpacity>
           )}
         </View>
-        {isMod && (
-          <TouchableOpacity onPress={() => setShowNewGroup(true)} style={[styles.addBtn, { backgroundColor: colors.honey }]}>
-            <Ionicons name="add" size={24} color="#fff" />
-          </TouchableOpacity>
-        )}
+        <TouchableOpacity onPress={() => setShowNewGroup(true)} style={[styles.addBtn, { backgroundColor: colors.honey }]}>
+          <Ionicons name="add" size={24} color="#fff" />
+        </TouchableOpacity>
       </View>
 
       <SectionList
@@ -324,13 +323,19 @@ const CreateGroupModal: React.FC<CreateGroupModalProps> = ({ visible, onClose, o
   });
 
   const createMutation = useMutation({
-    mutationFn: () => createGroup(groupName.trim(), Array.from(selected)),
+    mutationFn: async () => {
+      const result = await createGroup(groupName.trim(), Array.from(selected));
+      return result;
+    },
     onSuccess: (data) => {
       onCreated(data.chatId, groupName.trim());
       setGroupName('');
       setSelected(new Set());
     },
-    onError: (e: Error) => Alert.alert('Ошибка', e.message ?? 'Не удалось создать группу'),
+    onError: (e: any) => {
+      const msg = e?.response?.data?.error?.message ?? e?.response?.data?.error ?? e?.message ?? 'Не удалось создать группу';
+      Alert.alert('Ошибка создания', String(msg));
+    },
   });
 
   const toggleUser = (userId: string) => {
@@ -365,15 +370,19 @@ const CreateGroupModal: React.FC<CreateGroupModalProps> = ({ visible, onClose, o
 
   return (
     <Modal visible={visible} animationType="slide" onRequestClose={onClose}>
-      <SafeAreaView style={[styles.modalContainer, { backgroundColor: colors.bg }]}>
+      <View style={[styles.modalContainer, { backgroundColor: colors.bg, paddingTop: Platform.OS === 'ios' ? 54 : 36 }]}>
         <View style={[styles.modalHeader, { borderBottomColor: colors.border }]}>
-          <TouchableOpacity onPress={onClose}>
+          <TouchableOpacity onPress={onClose} hitSlop={{ top: 16, bottom: 16, left: 16, right: 16 }} style={{ padding: 8 }}>
             <Text style={{ color: colors.textMuted, fontSize: 17 }}>Отмена</Text>
           </TouchableOpacity>
           <Text style={[styles.modalTitle, { color: colors.text }]}>Новая группа</Text>
           <TouchableOpacity
-            onPress={() => createMutation.mutate()}
-            disabled={!groupName.trim() || selected.size === 0 || createMutation.isPending}
+            onPress={() => {
+              if (!groupName.trim() || selected.size === 0) return;
+              createMutation.mutate();
+            }}
+            hitSlop={{ top: 16, bottom: 16, left: 16, right: 16 }}
+            style={{ padding: 8 }}
           >
             {createMutation.isPending ? (
               <ActivityIndicator color={colors.honey} size="small" />
@@ -404,7 +413,7 @@ const CreateGroupModal: React.FC<CreateGroupModalProps> = ({ visible, onClose, o
           renderItem={renderUser}
           keyboardShouldPersistTaps="handled"
         />
-      </SafeAreaView>
+      </View>
     </Modal>
   );
 };

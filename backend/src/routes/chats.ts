@@ -13,13 +13,10 @@ const InviteSchema = z.object({
   userIds: z.array(z.string().uuid()).min(1, "Укажите хотя бы одного пользователя"),
 });
 
-// POST /api/chats — создать групповой чат (owner/moderator)
+// POST /api/chats — создать групповой чат (любой авторизованный пользователь)
 export async function handleCreateGroup(req: Request): Promise<Response> {
   const user = await requireAuth(req);
   if (user instanceof Response) return user;
-
-  const guard = requireModerator(user);
-  if (guard) return guard;
 
   let body: unknown;
   try { body = await req.json(); } catch { return err("Некорректный JSON"); }

@@ -60,81 +60,79 @@ const LoginScreen: React.FC<Props> = ({ navigation }) => {
         contentContainerStyle={styles.container}
         keyboardShouldPersistTaps="handled"
       >
-        <View style={styles.card}>
-          {/* Logo header */}
-          <View style={styles.logoSection}>
-            <View style={styles.heroFrame}>
-              <Image
-                source={require('../../assets/login-hero.png')}
-                style={styles.heroImg}
-                resizeMode="contain"
-              />
-            </View>
-            <Text style={styles.logoTitle}>Мессенджер Сообщества</Text>
-          </View>
-
-          {/* Form */}
-          <View style={styles.form}>
-            <Text style={styles.formTitle}>Войти в аккаунт</Text>
-
-            <Text style={styles.label}>Email</Text>
-            <TextInput
-              style={styles.input}
-              placeholder="bee@example.com"
-              placeholderTextColor={NAVY_LIGHT}
-              value={email}
-              onChangeText={setEmail}
-              keyboardType="email-address"
-              autoCapitalize="none"
-              autoCorrect={false}
-              editable={!loading}
+        {/* Logo header */}
+        <View style={styles.logoSection}>
+          <View style={styles.heroFrame}>
+            <Image
+              source={require('../../assets/login-hero.png')}
+              style={styles.heroImg}
+              resizeMode="contain"
             />
-
-            <Text style={styles.label}>Пароль</Text>
-            <TextInput
-              style={styles.input}
-              placeholder="••••••••"
-              placeholderTextColor={NAVY_LIGHT}
-              value={password}
-              onChangeText={setPassword}
-              secureTextEntry
-              editable={!loading}
-              onSubmitEditing={handleLogin}
-              returnKeyType="go"
-            />
-
-            <TouchableOpacity
-              style={[styles.button, loading && styles.buttonDisabled]}
-              onPress={handleLogin}
-              disabled={loading}
-              activeOpacity={0.8}
-            >
-              {loading ? (
-                <ActivityIndicator color="#fff" />
-              ) : (
-                <Text style={styles.buttonText}>Войти</Text>
-              )}
-            </TouchableOpacity>
-
-            <TouchableOpacity
-              style={styles.link}
-              onPress={() => navigation.navigate('Register')}
-              disabled={loading}
-            >
-              <Text style={styles.linkText}>
-                Нет аккаунта?{' '}
-                <Text style={styles.linkBold}>Зарегистрироваться</Text>
-              </Text>
-            </TouchableOpacity>
-
-            <TouchableOpacity
-              style={styles.link}
-              onPress={() => navigation.navigate('Recovery' as any)}
-              disabled={loading}
-            >
-              <Text style={styles.linkText}>Забыли пароль?</Text>
-            </TouchableOpacity>
           </View>
+          <Text style={styles.logoTitle}>Мессенджер Сообщества</Text>
+        </View>
+
+        {/* Form */}
+        <View style={styles.form}>
+          <Text style={styles.formTitle}>Войти в аккаунт</Text>
+
+          <Text style={styles.label}>Email</Text>
+          <TextInput
+            style={styles.input}
+            placeholder="bee@example.com"
+            placeholderTextColor={NAVY_LIGHT}
+            value={email}
+            onChangeText={setEmail}
+            keyboardType="email-address"
+            autoCapitalize="none"
+            autoCorrect={false}
+            editable={!loading}
+          />
+
+          <Text style={styles.label}>Пароль</Text>
+          <TextInput
+            style={styles.input}
+            placeholder="••••••••"
+            placeholderTextColor={NAVY_LIGHT}
+            value={password}
+            onChangeText={setPassword}
+            secureTextEntry
+            editable={!loading}
+            onSubmitEditing={handleLogin}
+            returnKeyType="go"
+          />
+
+          <TouchableOpacity
+            style={[styles.button, loading && styles.buttonDisabled]}
+            onPress={handleLogin}
+            disabled={loading}
+            activeOpacity={0.8}
+          >
+            {loading ? (
+              <ActivityIndicator color="#fff" />
+            ) : (
+              <Text style={styles.buttonText}>Войти</Text>
+            )}
+          </TouchableOpacity>
+
+          <TouchableOpacity
+            style={styles.link}
+            onPress={() => navigation.navigate('Register')}
+            disabled={loading}
+          >
+            <Text style={styles.linkText}>
+              Нет аккаунта?{' '}
+              <Text style={styles.linkBold}>Зарегистрироваться</Text>
+            </Text>
+          </TouchableOpacity>
+
+          <TouchableOpacity
+            style={styles.link}
+            onPress={() => navigation.navigate('Recovery' as any)}
+            disabled={loading}
+          >
+            <Text style={styles.linkText}>Забыли пароль?</Text>
+          </TouchableOpacity>
         </View>
       </ScrollView>
     </KeyboardAvoidingView>
@@ -152,24 +150,11 @@ const styles = StyleSheet.create({
     paddingHorizontal: 20,
     paddingVertical: 40,
   },
-  card: {
-    backgroundColor: '#fff',
-    borderRadius: 24,
-    overflow: 'hidden',
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 6 },
-    shadowOpacity: 0.12,
-    shadowRadius: 20,
-    elevation: 8,
-  },
   logoSection: {
     alignItems: 'center',
     paddingTop: 28,
     paddingBottom: 20,
     paddingHorizontal: 32,
-    backgroundColor: '#fff',
-    borderBottomWidth: 1,
-    borderBottomColor: 'rgba(26, 35, 126, 0.18)',
   },
   heroFrame: {
     width: 200,

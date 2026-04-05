@@ -7,13 +7,13 @@ import {
   ActivityIndicator,
   TouchableOpacity,
   Alert,
-  SafeAreaView,
   Platform,
   KeyboardAvoidingView,
   Animated,
   NativeSyntheticEvent,
   NativeScrollEvent,
 } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
 import { useQuery, useQueryClient, useMutation } from '@tanstack/react-query';
 import { useFocusEffect } from '@react-navigation/native';
 import { Ionicons } from '@expo/vector-icons';

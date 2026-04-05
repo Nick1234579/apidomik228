@@ -13,6 +13,7 @@ import {
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { Asset } from 'expo-asset';
+import * as FileSystem from 'expo-file-system';
 import { uploadImage } from '../api/messages';
 import { useTheme } from '../theme/useTheme';
 
@@ -42,6 +43,33 @@ interface StickerPickerProps {
   onStickerSend: (imageUrl: string) => Promise<void>;
 }
 
+async function getStickerLocalUri(sticker: StickerItem): Promise<string> {
+  // Try expo-asset first
+  const asset = Asset.fromModule(sticker.module);
+  await asset.downloadAsync();
+
+  if (asset.localUri) {
+    return asset.localUri;
+  }
+
+  // Fallback: resolve asset source and download to cache
+  const resolved = Image.resolveAssetSource(sticker.module);
+  if (!resolved?.uri) {
+    throw new Error('Не удалось получить URI стикера');
+  }
+
+  const cacheDir = FileSystem.cacheDirectory ?? '';
+  const localPath = `${cacheDir}sticker_${sticker.id}.jpg`;
+
+  const fileInfo = await FileSystem.getInfoAsync(localPath);
+  if (fileInfo.exists) {
+    return localPath;
+  }
+
+  const downloadResult = await FileSystem.downloadAsync(resolved.uri, localPath);
+  return downloadResult.uri;
+}
+
 const StickerPicker: React.FC<StickerPickerProps> = ({ visible, onClose, onStickerSend }) => {
   const { colors } = useTheme();
   const [sendingId, setSendingId] = useState<number | null>(null);
@@ -50,10 +78,7 @@ const StickerPicker: React.FC<StickerPickerProps> = ({ visible, onClose, onStick
     if (sendingId !== null) return;
     setSendingId(sticker.id);
     try {
-      const asset = Asset.fromModule(sticker.module);
-      await asset.downloadAsync();
-      const localUri = asset.localUri;
-      if (!localUri) throw new Error('Не удалось получить файл стикера');
+      const localUri = await getStickerLocalUri(sticker);
       const uploadedUrl = await uploadImage(localUri);
       await onStickerSend(uploadedUrl);
       onClose();
