@@ -298,7 +298,7 @@ const MessageBubble: React.FC<MessageBubbleProps> = ({
           uri={message.sender?.avatarUrl}
           firstName={message.sender?.firstName}
           lastName={message.sender?.lastName}
-          size={36}
+          size={30}
         />
       )}
       <View style={[styles.bubbleWrapper, isOwn && styles.bubbleWrapperOwn]}>
@@ -342,7 +342,7 @@ const MessageBubble: React.FC<MessageBubbleProps> = ({
           uri={currentUser.avatarUrl}
           firstName={currentUser.firstName}
           lastName={currentUser.lastName}
-          size={36}
+          size={30}
         />
       )}
     </TouchableOpacity>
@@ -369,9 +369,9 @@ const styles = StyleSheet.create({
   row: {
     flexDirection: 'row',
     alignItems: 'flex-end',
-    marginVertical: 2,
-    paddingHorizontal: 8,
-    gap: 6,
+    marginVertical: 1,
+    paddingHorizontal: 6,
+    gap: 4,
   },
   ownRow: {
     justifyContent: 'flex-end',
@@ -392,10 +392,10 @@ const styles = StyleSheet.create({
     marginLeft: 10,
   },
   bubble: {
-    borderRadius: 20,
-    paddingHorizontal: 14,
-    paddingVertical: 10,
-    paddingBottom: 8,
+    borderRadius: 16,
+    paddingHorizontal: 10,
+    paddingVertical: 6,
+    paddingBottom: 4,
     shadowColor: '#000',
     shadowOffset: { width: 0, height: 1 },
     shadowOpacity: 0.06,

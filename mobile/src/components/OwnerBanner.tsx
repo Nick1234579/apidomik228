@@ -50,7 +50,7 @@ const OwnerBanner: React.FC = () => {
         uri={owner.avatarUrl ?? null}
         firstName={owner.firstName}
         lastName={owner.lastName}
-        size={40}
+        size={34}
       />
       <View style={styles.info}>
         <Text style={[styles.title, { color: colors.textMuted }]}>Администратор</Text>
@@ -67,21 +67,21 @@ const styles = StyleSheet.create({
   banner: {
     flexDirection: 'row',
     alignItems: 'center',
-    paddingHorizontal: 16,
-    paddingVertical: 12,
+    paddingHorizontal: 12,
+    paddingVertical: 8,
     borderBottomWidth: 1,
-    gap: 10,
+    gap: 8,
   },
-  crown: { fontSize: 20 },
+  crown: { fontSize: 16 },
   info: { flex: 1 },
-  title: { fontSize: 12, fontWeight: '600', textTransform: 'uppercase', letterSpacing: 0.3 },
-  name: { fontSize: 15, fontWeight: '600' },
+  title: { fontSize: 10, fontWeight: '600', textTransform: 'uppercase', letterSpacing: 0.3 },
+  name: { fontSize: 14, fontWeight: '600' },
   btn: {
-    paddingHorizontal: 18,
-    paddingVertical: 10,
-    borderRadius: 18,
+    paddingHorizontal: 14,
+    paddingVertical: 7,
+    borderRadius: 16,
   },
-  btnText: { color: '#fff', fontSize: 14, fontWeight: '600' },
+  btnText: { color: '#fff', fontSize: 13, fontWeight: '600' },
 });
 
 export default React.memo(OwnerBanner);

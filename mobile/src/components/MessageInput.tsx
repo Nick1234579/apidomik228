@@ -7,6 +7,8 @@ import {
   Text,
   ActivityIndicator,
   Alert,
+  Keyboard,
+  Platform,
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import * as ImagePicker from 'expo-image-picker';
@@ -51,6 +53,7 @@ const MessageInput = forwardRef<MessageInputHandle, MessageInputProps>(
     const [uploading, setUploading] = useState(false);
     const [stickerPickerVisible, setStickerPickerVisible] = useState(false);
     const [emojiPickerVisible, setEmojiPickerVisible] = useState(false);
+    const [showAttachMenu, setShowAttachMenu] = useState(false);
     const inputRef = useRef<TextInput>(null);
 
     useImperativeHandle(ref, () => ({
@@ -81,6 +84,7 @@ const MessageInput = forwardRef<MessageInputHandle, MessageInputProps>(
     };
 
     const handleImagePick = async () => {
+      setShowAttachMenu(false);
       const permResult = await ImagePicker.requestMediaLibraryPermissionsAsync();
       if (!permResult.granted) {
         Alert.alert('Нет доступа', 'Разрешите доступ к галерее в настройках');
@@ -108,6 +112,7 @@ const MessageInput = forwardRef<MessageInputHandle, MessageInputProps>(
     };
 
     const handleCamera = async () => {
+      setShowAttachMenu(false);
       const permResult = await ImagePicker.requestCameraPermissionsAsync();
       if (!permResult.granted) {
         Alert.alert('Нет доступа', 'Разрешите доступ к камере в настройках');
@@ -144,11 +149,25 @@ const MessageInput = forwardRef<MessageInputHandle, MessageInputProps>(
       }
     };
 
+    const handleAttachPress = () => {
+      Keyboard.dismiss();
+      setShowAttachMenu(!showAttachMenu);
+    };
+
+    const handleEmojiStickerPress = () => {
+      Keyboard.dismiss();
+      if (editingMessage) {
+        setEmojiPickerVisible(true);
+      } else {
+        setStickerPickerVisible(true);
+      }
+    };
+
     const canSend = text.trim().length > 0 && !sending;
     const isDisabled = uploading || sending;
 
     return (
-      <View style={[styles.container, { backgroundColor: colors.bg, borderTopColor: colors.border }]}>
+      <View style={[styles.wrapper, { backgroundColor: colors.bg }]}>
         {/* Режим редактирования */}
         {editingMessage && (
           <View style={[styles.editBar, { backgroundColor: colors.honeyLight, borderLeftColor: colors.honey }]}>
@@ -183,63 +202,84 @@ const MessageInput = forwardRef<MessageInputHandle, MessageInputProps>(
           </View>
         )}
 
-        <View style={styles.row}>
-          {/* Кнопка галереи */}
-          <TouchableOpacity
-            onPress={handleImagePick}
-            style={styles.iconButton}
-            disabled={isDisabled}
-          >
-            <Ionicons name="image-outline" size={28} color={colors.textMuted} />
-          </TouchableOpacity>
-
-          {/* Кнопка камеры */}
-          <TouchableOpacity
-            onPress={handleCamera}
-            style={styles.iconButton}
-            disabled={isDisabled}
-          >
-            <Ionicons name="camera-outline" size={28} color={colors.textMuted} />
-          </TouchableOpacity>
-
-          {/* Кнопка стикеров (только вне режима редактирования) */}
-          {!editingMessage && (
-            <TouchableOpacity
-              onPress={() => setStickerPickerVisible(true)}
-              style={styles.iconButton}
-              disabled={isDisabled}
-            >
-              <Text style={styles.stickerButtonText}>🐝</Text>
+        {/* Меню вложений */}
+        {showAttachMenu && (
+          <View style={[styles.attachMenu, { backgroundColor: colors.bgPanel, borderTopColor: colors.border }]}>
+            <TouchableOpacity style={styles.attachOption} onPress={handleImagePick} disabled={isDisabled}>
+              <View style={[styles.attachIconCircle, { backgroundColor: '#4A90D9' }]}>
+                <Ionicons name="image" size={22} color="#fff" />
+              </View>
+              <Text style={[styles.attachLabel, { color: colors.text }]}>Галерея</Text>
             </TouchableOpacity>
-          )}
+            <TouchableOpacity style={styles.attachOption} onPress={handleCamera} disabled={isDisabled}>
+              <View style={[styles.attachIconCircle, { backgroundColor: '#E53E3E' }]}>
+                <Ionicons name="camera" size={22} color="#fff" />
+              </View>
+              <Text style={[styles.attachLabel, { color: colors.text }]}>Камера</Text>
+            </TouchableOpacity>
+          </View>
+        )}
 
-          {/* Кнопка эмодзи */}
+        {/* Основная строка ввода */}
+        <View style={[styles.row, { borderTopColor: colors.border }]}>
+          {/* Скрепка — вложения */}
           <TouchableOpacity
-            onPress={() => setEmojiPickerVisible(true)}
-            style={styles.iconButton}
+            onPress={handleAttachPress}
+            style={styles.sideButton}
             disabled={isDisabled}
           >
-            <Text style={styles.stickerButtonText}>😀</Text>
+            <Ionicons
+              name={showAttachMenu ? 'close' : 'attach'}
+              size={24}
+              color={showAttachMenu ? colors.honey : colors.textMuted}
+              style={showAttachMenu ? undefined : { transform: [{ rotate: '-45deg' }] }}
+            />
           </TouchableOpacity>
 
           {/* Поле ввода */}
-          <TextInput
-            ref={inputRef}
-            style={[
-              styles.input,
-              { backgroundColor: colors.bgInput, color: colors.text },
-            ]}
-            placeholder={editingMessage ? 'Редактировать сообщение...' : 'Сообщение...'}
-            placeholderTextColor={colors.textMuted}
-            value={text}
-            onChangeText={handleTextChange}
-            multiline
-            maxLength={4000}
-            returnKeyType="default"
-            editable={!isDisabled}
-          />
+          <View style={[styles.inputContainer, { backgroundColor: colors.bgInput, borderColor: colors.border }]}>
+            <TextInput
+              ref={inputRef}
+              style={[styles.input, { color: colors.text }]}
+              placeholder={editingMessage ? 'Редактировать...' : 'Сообщение'}
+              placeholderTextColor={colors.textMuted}
+              value={text}
+              onChangeText={handleTextChange}
+              multiline
+              maxLength={4000}
+              returnKeyType="default"
+              editable={!isDisabled}
+              onFocus={() => setShowAttachMenu(false)}
+            />
 
-          {/* Кнопка отправки */}
+            {/* Стикеры + эмодзи внутри поля справа */}
+            {!editingMessage && (
+              <>
+                <TouchableOpacity
+                  onPress={() => {
+                    Keyboard.dismiss();
+                    setStickerPickerVisible(true);
+                  }}
+                  style={styles.inlineButton}
+                  disabled={isDisabled}
+                >
+                  <Text style={{ fontSize: 22 }}>🐝</Text>
+                </TouchableOpacity>
+                <TouchableOpacity
+                  onPress={() => {
+                    Keyboard.dismiss();
+                    setEmojiPickerVisible(true);
+                  }}
+                  style={styles.inlineButton}
+                  disabled={isDisabled}
+                >
+                  <Ionicons name="happy-outline" size={22} color={colors.textMuted} />
+                </TouchableOpacity>
+              </>
+            )}
+          </View>
+
+          {/* Кнопка отправки — всегда справа */}
           {(uploading || sending) ? (
             <View style={[styles.sendButton, { backgroundColor: colors.honey }]}>
               <ActivityIndicator color="#fff" size="small" />
@@ -248,15 +288,14 @@ const MessageInput = forwardRef<MessageInputHandle, MessageInputProps>(
             <TouchableOpacity
               style={[
                 styles.sendButton,
-                { backgroundColor: colors.honey },
-                !canSend && { backgroundColor: colors.border },
+                { backgroundColor: canSend ? colors.honey : colors.border },
               ]}
               onPress={handleSend}
               disabled={!canSend}
             >
               <Ionicons
                 name={editingMessage ? 'checkmark' : 'send'}
-                size={22}
+                size={20}
                 color="#fff"
               />
             </TouchableOpacity>
@@ -284,8 +323,8 @@ const MessageInput = forwardRef<MessageInputHandle, MessageInputProps>(
 MessageInput.displayName = 'MessageInput';
 
 const styles = StyleSheet.create({
-  container: {
-    borderTopWidth: 1,
+  wrapper: {
+    // No border top here — handled by row
   },
   editBar: {
     flexDirection: 'row',
@@ -337,36 +376,69 @@ const styles = StyleSheet.create({
   replyClose: {
     padding: 4,
   },
+  attachMenu: {
+    flexDirection: 'row',
+    paddingVertical: 16,
+    paddingHorizontal: 20,
+    gap: 24,
+    borderTopWidth: 1,
+  },
+  attachOption: {
+    alignItems: 'center',
+    gap: 6,
+  },
+  attachIconCircle: {
+    width: 48,
+    height: 48,
+    borderRadius: 24,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  attachLabel: {
+    fontSize: 12,
+    fontWeight: '500',
+  },
   row: {
     flexDirection: 'row',
     alignItems: 'flex-end',
-    paddingHorizontal: 8,
-    paddingVertical: 8,
-    gap: 6,
+    paddingHorizontal: 4,
+    paddingVertical: 6,
+    borderTopWidth: 1,
+    gap: 2,
   },
-  iconButton: {
-    width: 44,
-    height: 44,
+  sideButton: {
+    width: 40,
+    height: 40,
     alignItems: 'center',
     justifyContent: 'center',
-    borderRadius: 22,
   },
-  stickerButtonText: {
-    fontSize: 26,
+  inputContainer: {
+    flex: 1,
+    flexDirection: 'row',
+    alignItems: 'flex-end',
+    borderRadius: 20,
+    borderWidth: 1,
+    paddingHorizontal: 12,
+    paddingVertical: Platform.OS === 'ios' ? 8 : 4,
+    minHeight: 40,
+    maxHeight: 120,
   },
   input: {
     flex: 1,
-    borderRadius: 22,
-    paddingHorizontal: 16,
-    paddingVertical: 10,
     fontSize: 16,
-    maxHeight: 120,
-    minHeight: 44,
+    lineHeight: 20,
+    paddingVertical: Platform.OS === 'ios' ? 0 : 4,
+    maxHeight: 100,
+  },
+  inlineButton: {
+    paddingLeft: 8,
+    paddingBottom: Platform.OS === 'ios' ? 0 : 4,
+    justifyContent: 'flex-end',
   },
   sendButton: {
-    width: 44,
-    height: 44,
-    borderRadius: 22,
+    width: 40,
+    height: 40,
+    borderRadius: 20,
     alignItems: 'center',
     justifyContent: 'center',
   },

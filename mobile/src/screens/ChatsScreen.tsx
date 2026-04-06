@@ -378,7 +378,14 @@ const CreateGroupModal: React.FC<CreateGroupModalProps> = ({ visible, onClose, o
           <Text style={[styles.modalTitle, { color: colors.text }]}>Новая группа</Text>
           <TouchableOpacity
             onPress={() => {
-              if (!groupName.trim() || selected.size === 0) return;
+              if (!groupName.trim()) {
+                Alert.alert('Ошибка', 'Введите название группы');
+                return;
+              }
+              if (selected.size === 0) {
+                Alert.alert('Ошибка', 'Выберите хотя бы одного участника');
+                return;
+              }
               createMutation.mutate();
             }}
             hitSlop={{ top: 16, bottom: 16, left: 16, right: 16 }}

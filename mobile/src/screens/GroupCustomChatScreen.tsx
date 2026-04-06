@@ -367,11 +367,11 @@ const GroupCustomChatScreen: React.FC<Props> = ({ navigation, route }) => {
   }
 
   return (
-    <SafeAreaView style={[styles.container, { backgroundColor: colors.bg }]}>
+    <SafeAreaView style={[styles.container, { backgroundColor: colors.bg }]} edges={[]}>
       <KeyboardAvoidingView
         style={{ flex: 1 }}
-        behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
-        keyboardVerticalOffset={Platform.OS === 'ios' ? 90 : 0}
+        behavior="padding"
+        keyboardVerticalOffset={Platform.OS === 'ios' ? 90 : 100}
       >
         {pinnedMessage && (
           <TouchableOpacity
@@ -496,20 +496,20 @@ const GroupCustomChatScreen: React.FC<Props> = ({ navigation, route }) => {
 const styles = StyleSheet.create({
   container: { flex: 1 },
   skeletonContainer: { flex: 1, paddingTop: 16 },
-  list: { paddingVertical: 8 },
+  list: { paddingVertical: 4 },
   listEmpty: { flex: 1 },
   center: { flex: 1, alignItems: 'center', justifyContent: 'center' },
   errorText: { fontSize: 15 },
   empty: { flex: 1, alignItems: 'center', justifyContent: 'center', paddingVertical: 60 },
   emptyTitle: { fontSize: 18, fontWeight: '600' },
-  loadMore: { paddingVertical: 12, alignItems: 'center' },
-  typingBar: { paddingHorizontal: 16, paddingVertical: 5, borderTopWidth: 1 },
-  dateSeparator: { alignItems: 'center', marginVertical: 8 },
-  dateSeparatorText: { fontSize: 12, paddingHorizontal: 12, paddingVertical: 3, borderRadius: 12, overflow: 'hidden' },
+  loadMore: { paddingVertical: 8, alignItems: 'center' },
+  typingBar: { paddingHorizontal: 12, paddingVertical: 4, borderTopWidth: 1 },
+  dateSeparator: { alignItems: 'center', marginVertical: 6 },
+  dateSeparatorText: { fontSize: 12, paddingHorizontal: 10, paddingVertical: 3, borderRadius: 10, overflow: 'hidden' },
   imageModal: { flex: 1, backgroundColor: 'rgba(0,0,0,0.95)', justifyContent: 'center', alignItems: 'center' },
   imageModalClose: { position: 'absolute', top: 50, right: 16, zIndex: 10, padding: 8 },
   fullscreenImage: { width: '100%', height: '80%' },
-  pinnedBar: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: 16, paddingVertical: 14, borderBottomWidth: 1 },
+  pinnedBar: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: 12, paddingVertical: 8, borderBottomWidth: 1 },
   scrollFab: { position: 'absolute', bottom: 16, right: 16, width: 44, height: 44, borderRadius: 22, elevation: 4, shadowColor: '#000', shadowOffset: { width: 0, height: 2 }, shadowOpacity: 0.25, shadowRadius: 4 },
   scrollFabInner: { width: 44, height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center' },
   jumpOverlay: {

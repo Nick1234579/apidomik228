@@ -376,11 +376,11 @@ const GroupChatScreen: React.FC = () => {
   }
 
   return (
-    <SafeAreaView style={[styles.container, { backgroundColor: colors.bg }]}>
+    <SafeAreaView style={[styles.container, { backgroundColor: colors.bg }]} edges={[]}>
     <KeyboardAvoidingView
       style={{ flex: 1 }}
-      behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
-      keyboardVerticalOffset={Platform.OS === 'ios' ? 90 : 0}
+      behavior="padding"
+      keyboardVerticalOffset={Platform.OS === 'ios' ? 90 : 100}
     >
       <View style={[styles.onlineBar, { backgroundColor: colors.honeyLight, borderBottomColor: colors.border }]}>
         {onlineCount != null && onlineCount > 0 && (
@@ -526,20 +526,20 @@ const GroupChatScreen: React.FC = () => {
 const styles = StyleSheet.create({
   container: { flex: 1 },
   skeletonContainer: { flex: 1, paddingTop: 16 },
-  list: { paddingVertical: 8 },
+  list: { paddingVertical: 4 },
   listEmpty: { flex: 1 },
   center: { flex: 1, alignItems: 'center', justifyContent: 'center' },
   errorText: { fontSize: 16, marginBottom: 12 },
   retryButton: { paddingHorizontal: 24, paddingVertical: 10, borderRadius: 20 },
   retryText: { color: '#fff', fontWeight: '600' },
-  onlineBar: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: 14, paddingVertical: 6, borderBottomWidth: 1 },
-  onlineDot: { width: 7, height: 7, borderRadius: 4, backgroundColor: '#4CAF50', marginRight: 6 },
-  onlineText: { fontSize: 12, fontWeight: '600' },
-  pinnedBar: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: 16, paddingVertical: 14, borderBottomWidth: 1 },
-  pinIcon: { marginRight: 6 },
+  onlineBar: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: 12, paddingVertical: 4, borderBottomWidth: 1 },
+  onlineDot: { width: 6, height: 6, borderRadius: 3, backgroundColor: '#4CAF50', marginRight: 5 },
+  onlineText: { fontSize: 11, fontWeight: '600' },
+  pinnedBar: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: 12, paddingVertical: 8, borderBottomWidth: 1 },
+  pinIcon: { marginRight: 5 },
   pinnedContent: { flex: 1 },
-  pinnedLabel: { fontSize: 13, fontWeight: '700' },
-  pinnedText: { fontSize: 14, marginTop: 2 },
+  pinnedLabel: { fontSize: 11, fontWeight: '700' },
+  pinnedText: { fontSize: 12, marginTop: 1 },
   empty: { flex: 1, alignItems: 'center', justifyContent: 'center', paddingVertical: 60, paddingHorizontal: 32 },
   emptyEmoji: { fontSize: 48, marginBottom: 12 },
   emptyTitle: { fontSize: 18, fontWeight: '600', marginBottom: 8 },
@@ -547,8 +547,8 @@ const styles = StyleSheet.create({
   loadMoreIndicator: { paddingVertical: 16, alignItems: 'center' },
   typingIndicator: { paddingHorizontal: 16, paddingVertical: 8, borderTopWidth: 1 },
   typingText: { fontSize: 13, fontStyle: 'italic' },
-  dateSeparator: { alignItems: 'center', marginVertical: 10 },
-  dateSeparatorText: { fontSize: 13, paddingHorizontal: 14, paddingVertical: 4, borderRadius: 12, overflow: 'hidden' },
+  dateSeparator: { alignItems: 'center', marginVertical: 6 },
+  dateSeparatorText: { fontSize: 12, paddingHorizontal: 10, paddingVertical: 3, borderRadius: 10, overflow: 'hidden' },
   scrollFab: {
     position: 'absolute',
     bottom: 16,
