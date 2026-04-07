@@ -15,6 +15,7 @@ import {
 import { Ionicons } from '@expo/vector-icons';
 import * as FileSystem from 'expo-file-system/legacy';
 import * as MediaLibrary from 'expo-media-library';
+import * as Sharing from 'expo-sharing';
 
 const { width: SCREEN_W, height: SCREEN_H } = Dimensions.get('window');
 
@@ -47,7 +48,7 @@ const ImageViewer: React.FC<ImageViewerProps> = ({ uri, onClose }) => {
   useEffect(() => {
     if (uri) {
       setSaved(false);
-      MediaLibrary.getPermissionsAsync().then(({ status, accessPrivileges }) => {
+      MediaLibrary.getPermissionsAsync(true, ['photo']).then(({ status, accessPrivileges }) => {
         setPermissionGranted(status === 'granted' || accessPrivileges === 'limited');
       });
     }
@@ -56,7 +57,7 @@ const ImageViewer: React.FC<ImageViewerProps> = ({ uri, onClose }) => {
   const ensurePermission = useCallback(async (): Promise<boolean> => {
     if (permissionGranted) return true;
 
-    const { status, accessPrivileges } = await MediaLibrary.requestPermissionsAsync();
+    const { status, accessPrivileges } = await MediaLibrary.requestPermissionsAsync(true, ['photo']);
     const ok = status === 'granted' || accessPrivileges === 'limited';
     setPermissionGranted(ok);
 
@@ -76,13 +77,25 @@ const ImageViewer: React.FC<ImageViewerProps> = ({ uri, onClose }) => {
     if (saving || saved) return;
     setSaving(true);
     try {
-      const hasPermission = await ensurePermission();
-      if (!hasPermission) return;
-
       const localUri = await downloadToCache(uri);
-      await MediaLibrary.saveToLibraryAsync(localUri);
-      setSaved(true);
-      setTimeout(() => setSaved(false), 3000);
+      // Пытаемся через MediaLibrary (работает в dev/prod build)
+      try {
+        const hasPermission = await ensurePermission();
+        if (hasPermission) {
+          await MediaLibrary.saveToLibraryAsync(localUri);
+          setSaved(true);
+          setTimeout(() => setSaved(false), 3000);
+          return;
+        }
+      } catch {
+        // Фоллбэк ниже (Expo Go ограничения)
+      }
+      // Фоллбэк: системный share-sheet — пользователь сам сохранит
+      if (await Sharing.isAvailableAsync()) {
+        await Sharing.shareAsync(localUri, { dialogTitle: 'Сохранить изображение' });
+      } else {
+        Alert.alert('Ошибка', 'Сохранение недоступно на этом устройстве');
+      }
     } catch (e: any) {
       Alert.alert('Ошибка', e?.message ?? 'Не удалось сохранить');
     } finally {

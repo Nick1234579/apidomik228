@@ -83,6 +83,7 @@ export async function handleAuthRegister(req: Request): Promise<Response> {
       createdAt: user.createdAt,
     },
     accessToken,
+    refreshToken,
   });
   return withCookies(res, setCookies(accessToken, refreshToken));
 }
@@ -136,6 +137,7 @@ export async function handleAuthLogin(req: Request): Promise<Response> {
       createdAt: user.createdAt,
     },
     accessToken,
+    refreshToken,
   });
   return withCookies(res, setCookies(accessToken, refreshToken));
 }
@@ -176,7 +178,7 @@ export async function handleAuthRefresh(req: Request): Promise<Response> {
     VALUES (${user.id}, ${newHash}, ${expiresAt})
   `;
 
-  const res = ok({ ok: true });
+  const res = ok({ accessToken: newAccess, refreshToken: newRefresh });
   return withCookies(res, setCookies(newAccess, newRefresh));
 }
 

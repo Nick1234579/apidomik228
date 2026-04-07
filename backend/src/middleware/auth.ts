@@ -78,9 +78,16 @@ export function extractToken(req: Request): string | null {
 }
 
 export function extractRefreshToken(req: Request): string | null {
+  // 1. Cookie (веб)
   const cookieHeader = req.headers.get("cookie") ?? "";
   const match = cookieHeader.match(/refresh_token=([^;]+)/);
-  return match?.[1] ?? null;
+  if (match?.[1]) return match[1];
+
+  // 2. Заголовок X-Refresh-Token (мобильное приложение)
+  const headerToken = req.headers.get("x-refresh-token");
+  if (headerToken) return headerToken;
+
+  return null;
 }
 
 export function setCookies(

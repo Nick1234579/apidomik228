@@ -46,7 +46,7 @@ export async function uploadFile(
   // Публичный URL — через который браузер может скачать файл
   const publicUrl = process.env["MINIO_PUBLIC_URL"];
   if (publicUrl) {
-    return `${publicUrl}/${objectName}`;
+    return `${publicUrl}/${BUCKET}/${objectName}`;
   }
   // Fallback: localhost:9000
   const port = process.env["MINIO_PORT"] ?? "9000";

@@ -15,11 +15,18 @@ export interface User {
 export interface LoginResponse {
   user: User;
   accessToken: string;
+  refreshToken: string;
 }
 
 export interface RegisterResponse {
   user: User;
   accessToken: string;
+  refreshToken: string;
+}
+
+export interface RefreshResponse {
+  accessToken: string;
+  refreshToken: string;
 }
 
 export async function login(email: string, password: string): Promise<LoginResponse> {
@@ -47,6 +54,15 @@ export async function register(
 
 export async function getMe(): Promise<User> {
   const res = await apiClient.get<{ ok: boolean; data: User }>('/api/auth/me');
+  return res.data.data;
+}
+
+export async function refreshTokens(refreshToken: string): Promise<RefreshResponse> {
+  const res = await apiClient.post<{ ok: boolean; data: RefreshResponse }>(
+    '/api/auth/refresh',
+    {},
+    { headers: { 'X-Refresh-Token': refreshToken } }
+  );
   return res.data.data;
 }
 

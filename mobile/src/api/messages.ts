@@ -56,6 +56,7 @@ export interface RawMessage {
   replyContent: string | null;
   replySenderFirstName: string | null;
   reactions?: { emoji: string; count: number; hasMyReaction: boolean }[];
+  pinned?: boolean;
 }
 
 export function normalizeMessage(r: RawMessage): Message {
@@ -70,7 +71,7 @@ export function normalizeMessage(r: RawMessage): Message {
     isDeleted: r.isDeleted,
     createdAt: r.createdAt,
     updatedAt: r.updatedAt ?? r.createdAt,
-    pinned: false,
+    pinned: r.pinned ?? false,
     reactions: r.reactions ?? [],
     isEdited: !!r.updatedAt && r.updatedAt !== r.createdAt,
     sender: {

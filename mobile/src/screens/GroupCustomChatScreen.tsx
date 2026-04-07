@@ -367,7 +367,7 @@ const GroupCustomChatScreen: React.FC<Props> = ({ navigation, route }) => {
   }
 
   return (
-    <SafeAreaView style={[styles.container, { backgroundColor: colors.bg }]} edges={[]}>
+    <SafeAreaView style={[styles.container, { backgroundColor: colors.bg }]} edges={['bottom']}>
       <KeyboardAvoidingView
         style={{ flex: 1 }}
         behavior="padding"
@@ -406,7 +406,7 @@ const GroupCustomChatScreen: React.FC<Props> = ({ navigation, route }) => {
             onEndReachedThreshold={0.3}
             ListFooterComponent={
               loadingMore ? (
-                <View style={styles.loadMore}>
+                <View style={styles.loadMoreIndicator}>
                   <ActivityIndicator color={colors.honey} size="small" />
                 </View>
               ) : null
@@ -431,7 +431,7 @@ const GroupCustomChatScreen: React.FC<Props> = ({ navigation, route }) => {
         </View>
 
         {typingUsers.length > 0 && (
-          <View style={[styles.typingBar, { backgroundColor: colors.bg, borderTopColor: colors.border }]}>
+          <View style={[styles.typingIndicator, { backgroundColor: colors.bg, borderTopColor: colors.border }]}>
             <Text style={{ fontSize: 12, fontStyle: 'italic', color: colors.textMuted }}>✍️ кто-то печатает...</Text>
           </View>
         )}
@@ -499,11 +499,13 @@ const styles = StyleSheet.create({
   list: { paddingVertical: 4 },
   listEmpty: { flex: 1 },
   center: { flex: 1, alignItems: 'center', justifyContent: 'center' },
-  errorText: { fontSize: 15 },
-  empty: { flex: 1, alignItems: 'center', justifyContent: 'center', paddingVertical: 60 },
-  emptyTitle: { fontSize: 18, fontWeight: '600' },
-  loadMore: { paddingVertical: 8, alignItems: 'center' },
-  typingBar: { paddingHorizontal: 12, paddingVertical: 4, borderTopWidth: 1 },
+  errorText: { fontSize: 16, marginBottom: 12 },
+  empty: { flex: 1, alignItems: 'center', justifyContent: 'center', paddingVertical: 60, paddingHorizontal: 32 },
+  emptyEmoji: { fontSize: 48, marginBottom: 12 },
+  emptyTitle: { fontSize: 18, fontWeight: '600', marginBottom: 8 },
+  emptySubtitle: { fontSize: 14, textAlign: 'center', lineHeight: 20 },
+  loadMoreIndicator: { paddingVertical: 8, alignItems: 'center' },
+  typingIndicator: { paddingHorizontal: 12, paddingVertical: 4, borderTopWidth: 1 },
   dateSeparator: { alignItems: 'center', marginVertical: 6 },
   dateSeparatorText: { fontSize: 12, paddingHorizontal: 10, paddingVertical: 3, borderRadius: 10, overflow: 'hidden' },
   imageModal: { flex: 1, backgroundColor: 'rgba(0,0,0,0.95)', justifyContent: 'center', alignItems: 'center' },
