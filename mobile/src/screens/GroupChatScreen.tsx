@@ -450,7 +450,10 @@ const GroupChatScreen: React.FC = () => {
               </Text>
             </View>
           }
-          onScrollToIndexFailed={() => {}}
+          onScrollToIndexFailed={(info) => {
+            const offset = info.averageItemLength * info.index;
+            flatListRef.current?.scrollToOffset({ offset, animated: true });
+          }}
         />
 
         {/* Scroll-to-bottom FAB */}
