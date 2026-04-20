@@ -2,7 +2,7 @@ import React from 'react';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
 import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
 import { Ionicons } from '@expo/vector-icons';
-import { View, Text, StyleSheet, Platform } from 'react-native';
+import { View, Text, StyleSheet, Platform, Image } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import GroupChatScreen from '../screens/GroupChatScreen';
 import GroupCustomChatScreen from '../screens/GroupCustomChatScreen';
@@ -93,6 +93,23 @@ const tabStyles = StyleSheet.create({
     fontSize: 9,
     fontWeight: '700',
   },
+  headerRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 10,
+  },
+  headerIcon: {
+    width: 36,
+    height: 36,
+    borderRadius: 18,
+  },
+  headerTitle: {
+    fontSize: 16,
+    fontWeight: '700',
+  },
+  headerSubtitle: {
+    fontSize: 11,
+  },
 });
 
 const MainTabs: React.FC = () => {
@@ -138,7 +155,18 @@ const MainTabs: React.FC = () => {
         name="GroupChat"
         component={GroupChatScreen}
         options={{
-          title: 'Общий чат',
+          headerTitle: () => (
+            <View style={tabStyles.headerRow}>
+              <Image
+                source={require('../../assets/icon.png')}
+                style={tabStyles.headerIcon}
+              />
+              <View>
+                <Text style={[tabStyles.headerTitle, { color: colors.text }]}>Апи-Домик. Тюмень</Text>
+                <Text style={[tabStyles.headerSubtitle, { color: colors.textMuted }]}>Мессенджер сообщества</Text>
+              </View>
+            </View>
+          ),
           tabBarLabel: 'Чат',
           tabBarIcon: ({ focused }) => (
             <TabBarIcon

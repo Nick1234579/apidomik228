@@ -1,4 +1,4 @@
-import React, { useRef } from 'react';
+import React, { useRef, useState } from 'react';
 import {
   View,
   Text,
@@ -7,8 +7,13 @@ import {
   TouchableOpacity,
   Alert,
   Animated,
+  Modal,
+  Pressable,
+  ScrollView,
+  Dimensions,
 } from 'react-native';
 import Swipeable from 'react-native-gesture-handler/Swipeable';
+import { Ionicons } from '@expo/vector-icons';
 import * as Clipboard from 'expo-clipboard';
 import dayjs from 'dayjs';
 import 'dayjs/locale/ru';
@@ -21,6 +26,7 @@ import type { User } from '../api/auth';
 dayjs.locale('ru');
 
 const QUICK_REACTIONS = ['👍', '❤️', '😂', '😮', '🔥', '🐝', '👏', '🙏'];
+const { width: SCREEN_WIDTH } = Dimensions.get('window');
 
 interface Reaction {
   emoji: string;
@@ -28,10 +34,17 @@ interface Reaction {
   hasMyReaction: boolean;
 }
 
+interface ActionItem {
+  icon: keyof typeof Ionicons.glyphMap;
+  label: string;
+  onPress: () => void;
+  destructive?: boolean;
+}
+
 interface MessageBubbleProps {
   message: Message;
   currentUser: User;
-  readReceipts?: Record<string, string>; // userId → lastReadAt
+  readReceipts?: Record<string, string>;
   chatType?: 'direct' | 'group';
   onReply?: (message: Message) => void;
   onDelete?: (messageId: string) => void;
@@ -59,11 +72,10 @@ const MessageBubble: React.FC<MessageBubbleProps> = ({
 }) => {
   const { colors } = useTheme();
   const isOwn = message.senderId === currentUser.id;
+  const [menuVisible, setMenuVisible] = useState(false);
 
-  // Определяем статус прочтения для своих сообщений в ЛС
   const isRead = (() => {
     if (!isOwn || chatType !== 'direct' || !readReceipts) return false;
-    // Ищем lastReadAt собеседника (не свой)
     for (const [userId, lastReadAt] of Object.entries(readReceipts)) {
       if (userId !== currentUser.id && lastReadAt) {
         return new Date(message.createdAt) <= new Date(lastReadAt);
@@ -83,8 +95,6 @@ const MessageBubble: React.FC<MessageBubbleProps> = ({
     );
   }
 
-  // Swipe action — arrow indicator
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
   const renderSwipeAction = (progress: any) => {
     const scale = progress.interpolate({
       inputRange: [0, 1],
@@ -115,103 +125,77 @@ const MessageBubble: React.FC<MessageBubbleProps> = ({
   };
 
   const handleLongPress = () => {
-    // Try haptic if available
     try {
       const Haptics = require('expo-haptics');
       Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium).catch(() => {});
-    } catch { /* no haptics */ }
-
-    const actions: Array<{ text: string; style?: 'cancel' | 'destructive'; onPress: () => void }> = [];
-
-    if (isOwn && onEdit && message.type === 'text') {
-      actions.push({
-        text: 'Редактировать',
-        onPress: () => onEdit(message),
-      });
-    }
-
-    if (onReply) {
-      actions.push({
-        text: 'Ответить',
-        onPress: () => onReply(message),
-      });
-    }
-
-    // Reactions
-    if (onReact) {
-      actions.push({
-        text: 'Реакция 😊',
-        onPress: () => {
-          Alert.alert(
-            'Реакция',
-            'Выберите реакцию',
-            [
-              ...QUICK_REACTIONS.map((emoji) => ({
-                text: emoji,
-                onPress: () => onReact(message.id, emoji),
-              })),
-              { text: 'Отмена', style: 'cancel' as const, onPress: () => {} },
-            ]
-          );
-        },
-      });
-    }
-
-    // Forward
-    if (onForward && message.type === 'text') {
-      actions.push({
-        text: 'Переслать',
-        onPress: () => onForward(message),
-      });
-    }
-
-    if (onPin) {
-      const isMod = currentUser.role === 'owner' || currentUser.role === 'moderator';
-      if (isMod) {
-        actions.push({
-          text: message.pinned ? '📌 Открепить' : '📌 Закрепить',
-          onPress: () => onPin(message.id),
-        });
-      }
-    }
-
-    if (message.type === 'text') {
-      actions.push({
-        text: 'Копировать',
-        onPress: () => {
-          Clipboard.setStringAsync(message.content).catch(() => {});
-        },
-      });
-    }
-
-    if (!isOwn && onReport) {
-      actions.push({
-        text: '🚩 Пожаловаться',
-        onPress: () => onReport(message),
-      });
-    }
-
-    if (isOwn && onDelete) {
-      actions.push({
-        text: 'Удалить',
-        style: 'destructive',
-        onPress: () => {
-          Alert.alert('Удалить сообщение', 'Вы уверены?', [
-            { text: 'Отмена', style: 'cancel' },
-            { text: 'Удалить', style: 'destructive', onPress: () => onDelete(message.id) },
-          ]);
-        },
-      });
-    }
-
-    actions.push({ text: 'Закрыть', style: 'cancel', onPress: () => {} });
-
-    Alert.alert(
-      'Действие',
-      undefined,
-      actions.map((a) => ({ text: a.text, style: a.style, onPress: a.onPress }))
-    );
+    } catch {}
+    setMenuVisible(true);
   };
+
+  const closeMenu = () => setMenuVisible(false);
+
+  const handleReaction = (emoji: string) => {
+    closeMenu();
+    onReact?.(message.id, emoji);
+  };
+
+  // Build actions list
+  const actions: ActionItem[] = [];
+
+  if (onReply) {
+    actions.push({ icon: 'arrow-undo-outline', label: 'Ответить', onPress: () => { closeMenu(); onReply(message); } });
+  }
+
+  if (isOwn && onEdit && message.type === 'text') {
+    actions.push({ icon: 'create-outline', label: 'Редактировать', onPress: () => { closeMenu(); onEdit(message); } });
+  }
+
+  if (message.type === 'text') {
+    actions.push({
+      icon: 'copy-outline',
+      label: 'Копировать',
+      onPress: () => { closeMenu(); Clipboard.setStringAsync(message.content).catch(() => {}); },
+    });
+  }
+
+  if (onForward && message.type === 'text') {
+    actions.push({ icon: 'share-outline', label: 'Переслать', onPress: () => { closeMenu(); onForward(message); } });
+  }
+
+  if (onPin) {
+    const isMod = currentUser.role === 'owner' || currentUser.role === 'moderator';
+    if (isMod) {
+      actions.push({
+        icon: 'pin-outline',
+        label: 'Закрепить',
+        onPress: () => { closeMenu(); onPin(message.id); },
+      });
+    }
+  }
+
+  if (!isOwn && onReport) {
+    actions.push({
+      icon: 'flag-outline',
+      label: 'Пожаловаться',
+      onPress: () => { closeMenu(); onReport(message); },
+    });
+  }
+
+  const canDelete = isOwn || currentUser.role === 'owner' || currentUser.role === 'moderator';
+  if (canDelete && onDelete) {
+    actions.push({
+      icon: 'trash-outline',
+      label: 'Удалить',
+      destructive: true,
+      onPress: () => {
+        closeMenu();
+        Alert.alert('Удалить сообщение', 'Вы уверены?', [
+          { text: 'Отмена', style: 'cancel' },
+          { text: 'Удалить', style: 'destructive', onPress: () => onDelete(message.id) },
+        ]);
+      },
+    });
+  }
 
   const timeStr = dayjs(message.createdAt).format('HH:mm');
   const wasEdited = !!message.isEdited;
@@ -219,7 +203,6 @@ const MessageBubble: React.FC<MessageBubbleProps> = ({
   const ownBubbleStyle = { backgroundColor: colors.ownMessage };
   const otherBubbleStyle = { backgroundColor: colors.otherMessage };
 
-  // Reactions from message (backend may return them)
   const reactions: Reaction[] = (message as any).reactions ?? [];
 
   const handleReact = (emoji: string) => {
@@ -317,7 +300,6 @@ const MessageBubble: React.FC<MessageBubbleProps> = ({
         >
           {bubbleContent()}
         </View>
-        {/* Reactions */}
         {reactions.length > 0 && (
           <View style={[styles.reactionsRow, isOwn && styles.reactionsRowOwn]}>
             {reactions.map((r) => (
@@ -337,31 +319,85 @@ const MessageBubble: React.FC<MessageBubbleProps> = ({
           </View>
         )}
       </View>
-      {isOwn && (
-        <Avatar
-          uri={currentUser.avatarUrl}
-          firstName={currentUser.firstName}
-          lastName={currentUser.lastName}
-          size={30}
-        />
-      )}
     </TouchableOpacity>
   );
 
   return (
-    <Swipeable
-      ref={swipeableRef}
-      renderLeftActions={!isOwn ? renderSwipeAction : undefined}
-      renderRightActions={isOwn ? renderSwipeAction : undefined}
-      onSwipeableOpen={handleSwipeOpen}
-      friction={2}
-      overshootLeft={false}
-      overshootRight={false}
-      leftThreshold={60}
-      rightThreshold={60}
-    >
-      {bubbleNode}
-    </Swipeable>
+    <>
+      <Swipeable
+        ref={swipeableRef}
+        renderLeftActions={!isOwn ? renderSwipeAction : undefined}
+        renderRightActions={isOwn ? renderSwipeAction : undefined}
+        onSwipeableOpen={handleSwipeOpen}
+        friction={2}
+        overshootLeft={false}
+        overshootRight={false}
+        leftThreshold={60}
+        rightThreshold={60}
+      >
+        {bubbleNode}
+      </Swipeable>
+
+      {/* Action Menu Modal */}
+      <Modal
+        visible={menuVisible}
+        transparent
+        animationType="fade"
+        onRequestClose={closeMenu}
+      >
+        <Pressable style={styles.overlay} onPress={closeMenu}>
+          <Pressable style={[styles.menuContainer, { backgroundColor: colors.bg }]} onPress={(e) => e.stopPropagation()}>
+            {/* Quick reactions row */}
+            {onReact && (
+              <ScrollView
+                horizontal
+                showsHorizontalScrollIndicator={false}
+                contentContainerStyle={styles.reactionsBar}
+              >
+                {QUICK_REACTIONS.map((emoji) => (
+                  <TouchableOpacity
+                    key={emoji}
+                    style={[styles.reactionBtn, { backgroundColor: colors.bgPanel }]}
+                    onPress={() => handleReaction(emoji)}
+                    activeOpacity={0.7}
+                  >
+                    <Text style={styles.reactionBtnText}>{emoji}</Text>
+                  </TouchableOpacity>
+                ))}
+              </ScrollView>
+            )}
+
+            {/* Action items */}
+            <View style={styles.actionsList}>
+              {actions.map((action, idx) => (
+                <TouchableOpacity
+                  key={idx}
+                  style={[
+                    styles.actionItem,
+                    idx < actions.length - 1 && { borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: colors.border },
+                  ]}
+                  onPress={action.onPress}
+                  activeOpacity={0.6}
+                >
+                  <Ionicons
+                    name={action.icon}
+                    size={22}
+                    color={action.destructive ? colors.error : colors.text}
+                    style={styles.actionIcon}
+                  />
+                  <Text style={[
+                    styles.actionLabel,
+                    { color: action.destructive ? colors.error : colors.text },
+                  ]}>
+                    {action.label}
+                  </Text>
+                </TouchableOpacity>
+              ))}
+            </View>
+          </Pressable>
+        </Pressable>
+      </Modal>
+    </>
   );
 };
 
@@ -435,7 +471,7 @@ const styles = StyleSheet.create({
   image: {
     width: 220,
     height: 180,
-    borderRadius: 18,
+    borderRadius: 14,
   },
   systemContainer: {
     alignItems: 'center',
@@ -507,6 +543,56 @@ const styles = StyleSheet.create({
   },
   reactionText: {
     fontSize: 15,
+  },
+  // Menu modal styles
+  overlay: {
+    flex: 1,
+    backgroundColor: 'rgba(0,0,0,0.4)',
+    justifyContent: 'center',
+    alignItems: 'center',
+  },
+  menuContainer: {
+    width: SCREEN_WIDTH * 0.8,
+    maxWidth: 320,
+    borderRadius: 16,
+    overflow: 'hidden',
+    elevation: 8,
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: 0.25,
+    shadowRadius: 12,
+  },
+  reactionsBar: {
+    flexDirection: 'row',
+    paddingHorizontal: 12,
+    paddingVertical: 12,
+    gap: 8,
+  },
+  reactionBtn: {
+    width: 44,
+    height: 44,
+    borderRadius: 22,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  reactionBtnText: {
+    fontSize: 24,
+  },
+  actionsList: {
+    paddingBottom: 4,
+  },
+  actionItem: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    paddingVertical: 14,
+    paddingHorizontal: 18,
+  },
+  actionIcon: {
+    marginRight: 14,
+    width: 24,
+  },
+  actionLabel: {
+    fontSize: 16,
   },
 });
 

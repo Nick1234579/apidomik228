@@ -389,7 +389,7 @@ const DMChatScreen: React.FC<Props> = ({ navigation, route }) => {
   }
 
   return (
-    <SafeAreaView style={[styles.container, { backgroundColor: colors.bg }]} edges={[]}>
+    <SafeAreaView style={[styles.container, { backgroundColor: colors.bg }]} edges={['bottom']}>
       <KeyboardAvoidingView
         style={{ flex: 1 }}
         behavior="padding"
@@ -526,22 +526,22 @@ const DMChatScreen: React.FC<Props> = ({ navigation, route }) => {
 const styles = StyleSheet.create({
   container: { flex: 1 },
   skeletonContainer: { flex: 1, paddingTop: 16 },
-  list: { paddingVertical: 8 },
+  list: { paddingVertical: 4 },
   listEmpty: { flex: 1 },
   center: { flex: 1, alignItems: 'center', justifyContent: 'center' },
-  errorText: { fontSize: 15 },
+  errorText: { fontSize: 16, marginBottom: 12 },
   empty: { flex: 1, alignItems: 'center', justifyContent: 'center', paddingVertical: 60, paddingHorizontal: 32 },
   emptyEmoji: { fontSize: 48, marginBottom: 12 },
   emptyTitle: { fontSize: 18, fontWeight: '600', marginBottom: 8 },
-  emptySubtitle: { fontSize: 14, textAlign: 'center' },
-  loadMoreIndicator: { paddingVertical: 16, alignItems: 'center' },
+  emptySubtitle: { fontSize: 14, textAlign: 'center', lineHeight: 20 },
+  loadMoreIndicator: { paddingVertical: 8, alignItems: 'center' },
   typingIndicator: { paddingHorizontal: 16, paddingVertical: 8, borderTopWidth: 1 },
   typingText: { fontSize: 13, fontStyle: 'italic' },
-  dateSeparator: { alignItems: 'center', marginVertical: 10 },
-  dateSeparatorText: { fontSize: 13, paddingHorizontal: 14, paddingVertical: 4, borderRadius: 12, overflow: 'hidden' },
-  pinnedBar: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: 16, paddingVertical: 14, borderBottomWidth: 1 },
-  pinnedLabel: { fontSize: 13, fontWeight: '700' },
-  pinnedText: { fontSize: 14, marginTop: 2 },
+  dateSeparator: { alignItems: 'center', marginVertical: 6 },
+  dateSeparatorText: { fontSize: 12, paddingHorizontal: 10, paddingVertical: 3, borderRadius: 10, overflow: 'hidden' },
+  pinnedBar: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: 12, paddingVertical: 8, borderBottomWidth: 1 },
+  pinnedLabel: { fontSize: 11, fontWeight: '700' },
+  pinnedText: { fontSize: 12, marginTop: 1 },
   scrollFab: {
     position: 'absolute',
     bottom: 16,

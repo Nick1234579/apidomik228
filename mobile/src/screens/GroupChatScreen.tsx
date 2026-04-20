@@ -32,7 +32,7 @@ import {
   reactToMessage,
 } from '../api/messages';
 import type { Message } from '../api/messages';
-import { getOnlineCount } from '../api/users';
+import { getOnlineCount, getUsers } from '../api/users';
 import { useAuthStore } from '../stores/authStore';
 import { useChatStore } from '../stores/chatStore';
 import { useWebSocket } from '../hooks/useWebSocket';
@@ -53,6 +53,7 @@ const GroupChatScreen: React.FC = () => {
   const { user } = useAuthStore();
   const { colors } = useTheme();
   const queryClient = useQueryClient();
+  const isMod = user?.role === 'owner' || user?.role === 'moderator';
 
   const messages = useChatStore((s) => s.messages[GROUP_CHAT_ID] ?? []);
   const { setMessages, prependMessages, addMessage } = useChatStore();
@@ -145,6 +146,13 @@ const GroupChatScreen: React.FC = () => {
     queryFn: getOnlineCount,
     refetchInterval: 30000,
   });
+
+  const { data: allUsers } = useQuery({
+    queryKey: ['users'],
+    queryFn: getUsers,
+    staleTime: 60000,
+  });
+  const memberCount = allUsers?.length ?? 0;
 
   const { data: pinnedMessage } = useQuery({
     queryKey: ['pinned', GROUP_CHAT_ID],
@@ -383,17 +391,19 @@ const GroupChatScreen: React.FC = () => {
       keyboardVerticalOffset={Platform.OS === 'ios' ? 90 : 100}
     >
       <View style={[styles.onlineBar, { backgroundColor: colors.honeyLight, borderBottomColor: colors.border }]}>
+        {memberCount > 0 && (
+          <Text style={[styles.onlineText, { color: colors.textMuted }]}>
+            {memberCount} участников
+          </Text>
+        )}
         {onlineCount != null && onlineCount > 0 && (
-          <>
-            <View style={styles.onlineDot} />
-            <Text style={[styles.onlineText, { color: colors.honey }]}>
-              {`🟢 ${onlineCount} онлайн`}
-            </Text>
-          </>
+          <Text style={[styles.onlineText, { color: colors.honey }]}>
+            {memberCount > 0 ? ', ' : ''}🟢 {onlineCount} в сети
+          </Text>
         )}
         <View style={{ flex: 1 }} />
-        <TouchableOpacity onPress={() => setShowSearch(true)} style={{ padding: 10 }}>
-          <Ionicons name="search" size={24} color={colors.honey} />
+        <TouchableOpacity onPress={() => setShowSearch(true)} style={{ padding: 8 }}>
+          <Ionicons name="search" size={22} color={colors.honey} />
         </TouchableOpacity>
       </View>
 
@@ -412,7 +422,21 @@ const GroupChatScreen: React.FC = () => {
               {pinnedMessage.type === 'image' ? '🖼 Изображение' : pinnedMessage.content}
             </Text>
           </View>
-          <Ionicons name="chevron-forward" size={14} color={colors.textMuted} />
+          {isMod && (
+            <TouchableOpacity
+              onPress={async () => {
+                try {
+                  await unpinMessage(pinnedMessage.id);
+                  await queryClient.invalidateQueries({ queryKey: ['pinned', GROUP_CHAT_ID] });
+                } catch {}
+              }}
+              hitSlop={{ top: 12, bottom: 12, left: 12, right: 12 }}
+              style={{ padding: 4 }}
+            >
+              <Ionicons name="close" size={18} color={colors.textMuted} />
+            </TouchableOpacity>
+          )}
+          {!isMod && <Ionicons name="chevron-forward" size={14} color={colors.textMuted} />}
         </TouchableOpacity>
       )}
 
@@ -450,10 +474,7 @@ const GroupChatScreen: React.FC = () => {
               </Text>
             </View>
           }
-          onScrollToIndexFailed={(info) => {
-            const offset = info.averageItemLength * info.index;
-            flatListRef.current?.scrollToOffset({ offset, animated: true });
-          }}
+          onScrollToIndexFailed={() => {}}
         />
 
         {/* Scroll-to-bottom FAB */}
