@@ -32,3 +32,5 @@ certbot/www/
 
 # Logs
 *.log
+
+mobile/artifacts/
