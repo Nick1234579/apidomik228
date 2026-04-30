@@ -201,7 +201,7 @@ const MainTabs: React.FC = () => {
         component={ChatsScreen}
         options={{
           title: 'Сообщения',
-          tabBarLabel: 'Чаты',
+          tabBarLabel: 'Личка',
           tabBarIcon: ({ focused }) => (
             <TabBarIcon
               name={focused ? 'mail' : 'mail-outline'}
