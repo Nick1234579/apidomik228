@@ -54,6 +54,7 @@ interface MessageBubbleProps {
   onForward?: (message: Message) => void;
   onPin?: (messageId: string) => void;
   onReport?: (message: Message) => void;
+  onAvatarPress?: (userId: string) => void;
 }
 
 const MessageBubble: React.FC<MessageBubbleProps> = ({
@@ -69,6 +70,7 @@ const MessageBubble: React.FC<MessageBubbleProps> = ({
   onForward,
   onPin,
   onReport,
+  onAvatarPress,
 }) => {
   const { colors } = useTheme();
   const isOwn = message.senderId === currentUser.id;
@@ -278,18 +280,30 @@ const MessageBubble: React.FC<MessageBubbleProps> = ({
       style={[styles.row, isOwn ? styles.ownRow : styles.otherRow]}
     >
       {!isOwn && (
-        <Avatar
-          uri={message.sender?.avatarUrl}
-          firstName={message.sender?.firstName}
-          lastName={message.sender?.lastName}
-          size={30}
-        />
+        <TouchableOpacity
+          activeOpacity={0.7}
+          onPress={() => message.senderId && onAvatarPress?.(message.senderId)}
+          disabled={!onAvatarPress}
+        >
+          <Avatar
+            uri={message.sender?.avatarUrl}
+            firstName={message.sender?.firstName}
+            lastName={message.sender?.lastName}
+            size={30}
+          />
+        </TouchableOpacity>
       )}
       <View style={[styles.bubbleWrapper, isOwn && styles.bubbleWrapperOwn]}>
         {!isOwn && (
-          <Text style={[styles.senderName, { color: colors.honey }]}>
-            {message.sender?.firstName} {message.sender?.lastName}
-          </Text>
+          <TouchableOpacity
+            activeOpacity={0.7}
+            onPress={() => message.senderId && onAvatarPress?.(message.senderId)}
+            disabled={!onAvatarPress}
+          >
+            <Text style={[styles.senderName, { color: colors.honey }]}>
+              {message.sender?.firstName} {message.sender?.lastName}
+            </Text>
+          </TouchableOpacity>
         )}
         <View
           style={[

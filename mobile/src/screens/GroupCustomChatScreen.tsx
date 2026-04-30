@@ -336,6 +336,7 @@ const GroupCustomChatScreen: React.FC<Props> = ({ navigation, route }) => {
           onForward={handleForward}
           onPin={handlePin}
           onReport={setReportMessage}
+          onAvatarPress={(uid) => navigation.navigate('UserProfile', { userId: uid })}
         />
         {showDate && (
           <View style={styles.dateSeparator}>

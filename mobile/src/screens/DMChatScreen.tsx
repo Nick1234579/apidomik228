@@ -54,7 +54,7 @@ type Props = {
 };
 
 const DMChatScreen: React.FC<Props> = ({ navigation, route }) => {
-  const { chatId, userName } = route.params;
+  const { chatId, userId: otherUserId, userName } = route.params;
   const { user } = useAuthStore();
   const { colors } = useTheme();
   const queryClient = useQueryClient();
@@ -137,14 +137,21 @@ const DMChatScreen: React.FC<Props> = ({ navigation, route }) => {
 
   useEffect(() => {
     navigation.setOptions({
-      title: userName,
+      headerTitle: () => (
+        <TouchableOpacity
+          activeOpacity={0.7}
+          onPress={() => otherUserId && navigation.navigate('UserProfile', { userId: otherUserId })}
+        >
+          <Text style={{ fontSize: 17, fontWeight: '600', color: colors.text }}>{userName}</Text>
+        </TouchableOpacity>
+      ),
       headerRight: () => (
         <TouchableOpacity onPress={() => setShowSearch(true)} style={{ padding: 10 }}>
           <Ionicons name="search" size={24} color={colors.honey} />
         </TouchableOpacity>
       ),
     });
-  }, [navigation, userName, colors.honey]);
+  }, [navigation, userName, otherUserId, colors.honey, colors.text]);
 
   useWebSocket();
 
@@ -358,6 +365,7 @@ const DMChatScreen: React.FC<Props> = ({ navigation, route }) => {
           onForward={handleForward}
           onPin={handlePin}
           onReport={setReportMessage}
+          onAvatarPress={(uid) => navigation.navigate('UserProfile', { userId: uid })}
         />
         {showDate && (
           <View style={styles.dateSeparator}>

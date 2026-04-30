@@ -15,7 +15,9 @@ import {
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useQuery, useQueryClient, useMutation } from '@tanstack/react-query';
-import { useFocusEffect } from '@react-navigation/native';
+import { useFocusEffect, useNavigation } from '@react-navigation/native';
+import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
+import type { RootStackParamList } from '../navigation/AppNavigator';
 import { Ionicons } from '@expo/vector-icons';
 import dayjs from 'dayjs';
 import 'dayjs/locale/ru';
@@ -50,6 +52,7 @@ import { GROUP_CHAT_ID } from '../config';
 dayjs.locale('ru');
 
 const GroupChatScreen: React.FC = () => {
+  const navigation = useNavigation<NativeStackNavigationProp<RootStackParamList>>();
   const { user } = useAuthStore();
   const { colors } = useTheme();
   const queryClient = useQueryClient();
@@ -347,6 +350,7 @@ const GroupChatScreen: React.FC = () => {
           onForward={handleForward}
           onPin={handlePin}
           onReport={setReportMessage}
+          onAvatarPress={(uid) => navigation.navigate('UserProfile', { userId: uid })}
         />
         {showDate && (
           <View style={styles.dateSeparator}>
