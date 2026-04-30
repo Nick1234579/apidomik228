@@ -15,11 +15,13 @@ export interface User {
 export interface LoginResponse {
   user: User;
   accessToken: string;
+  refreshToken: string;
 }
 
 export interface RegisterResponse {
   user: User;
   accessToken: string;
+  refreshToken: string;
 }
 
 export async function login(email: string, password: string): Promise<LoginResponse> {

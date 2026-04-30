@@ -83,6 +83,7 @@ export async function handleAuthRegister(req: Request): Promise<Response> {
       createdAt: user.createdAt,
     },
     accessToken,
+    refreshToken,
   });
   return withCookies(res, setCookies(accessToken, refreshToken));
 }
@@ -136,12 +137,14 @@ export async function handleAuthLogin(req: Request): Promise<Response> {
       createdAt: user.createdAt,
     },
     accessToken,
+    refreshToken,
   });
   return withCookies(res, setCookies(accessToken, refreshToken));
 }
 
 export async function handleAuthRefresh(req: Request): Promise<Response> {
-  const refreshToken = extractRefreshToken(req);
+  // Мобилка шлёт через заголовок, веб — через cookie
+  const refreshToken = req.headers.get("x-refresh-token") ?? extractRefreshToken(req);
   if (!refreshToken) return err("Нет refresh токена", 401);
 
   let userId: string;
@@ -176,7 +179,7 @@ export async function handleAuthRefresh(req: Request): Promise<Response> {
     VALUES (${user.id}, ${newHash}, ${expiresAt})
   `;
 
-  const res = ok({ ok: true });
+  const res = ok({ accessToken: newAccess, refreshToken: newRefresh });
   return withCookies(res, setCookies(newAccess, newRefresh));
 }
 

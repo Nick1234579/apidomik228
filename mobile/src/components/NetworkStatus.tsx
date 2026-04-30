@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { View, Text, StyleSheet, Animated } from 'react-native';
 import { useTheme } from '../theme/useTheme';
+import { useAuthStore } from '../stores/authStore';
 import { API_BASE_URL } from '../config';
 
 const POLL_INTERVAL = 10000;
@@ -11,6 +12,8 @@ const NetworkStatus: React.FC = () => {
   const [wasOffline, setWasOffline] = useState(false);
   const slideAnim = useRef(new Animated.Value(-40)).current;
   const timerRef = useRef<ReturnType<typeof setInterval> | null>(null);
+  const initialize = useAuthStore((s) => s.initialize);
+  const isAuthenticated = useAuthStore((s) => s.isAuthenticated);
 
   useEffect(() => {
     const checkConnection = async () => {
@@ -22,6 +25,10 @@ const NetworkStatus: React.FC = () => {
         if (isOffline) {
           setWasOffline(true);
           setTimeout(() => setWasOffline(false), 3000);
+          // Переподключение — проверяем токен
+          if (isAuthenticated) {
+            initialize();
+          }
         }
         setIsOffline(false);
       } catch {
@@ -34,7 +41,7 @@ const NetworkStatus: React.FC = () => {
     return () => {
       if (timerRef.current) clearInterval(timerRef.current);
     };
-  }, [isOffline]);
+  }, [isOffline, isAuthenticated, initialize]);
 
   useEffect(() => {
     const show = isOffline || wasOffline;
