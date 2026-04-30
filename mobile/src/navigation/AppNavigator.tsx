@@ -167,6 +167,8 @@ const MainTabs: React.FC = () => {
               </View>
             </View>
           ),
+          headerTitleAlign: 'left',
+          headerTitleContainerStyle: { left: 0, right: 0 },
           tabBarLabel: 'Чат',
           tabBarIcon: ({ focused }) => (
             <TabBarIcon
