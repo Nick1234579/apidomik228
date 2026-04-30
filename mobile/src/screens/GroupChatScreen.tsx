@@ -137,7 +137,7 @@ const GroupChatScreen: React.FC = () => {
       setHasMore(result.hasMore);
       return result;
     },
-    staleTime: 0,
+    staleTime: 5 * 60 * 1000,
     refetchOnWindowFocus: false,
   });
 
@@ -157,7 +157,7 @@ const GroupChatScreen: React.FC = () => {
   const { data: pinnedMessage } = useQuery({
     queryKey: ['pinned', GROUP_CHAT_ID],
     queryFn: () => getPinnedMessage(GROUP_CHAT_ID),
-    staleTime: 5000,
+    staleTime: 60_000,
   });
 
   const clearUnread = useCallback(() => {

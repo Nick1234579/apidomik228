@@ -1,5 +1,6 @@
 import React from 'react';
-import { View, Text, Image, StyleSheet } from 'react-native';
+import { View, Text, StyleSheet } from 'react-native';
+import { Image } from 'expo-image';
 import { useTheme } from '../theme/useTheme';
 
 interface AvatarProps {
@@ -58,6 +59,7 @@ const Avatar: React.FC<AvatarProps> = ({ uri, firstName, lastName, size = 40, is
       <View style={{ width: size, height: size }}>
         <Image
           source={{ uri }}
+          cachePolicy="disk"
           style={[styles.image, { width: size, height: size, borderRadius: size / 2, backgroundColor: colors.border }]}
         />
         {onlineDot}

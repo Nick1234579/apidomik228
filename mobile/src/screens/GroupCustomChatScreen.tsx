@@ -8,7 +8,6 @@ import {
   TouchableOpacity,
   Alert,
   Modal,
-  Image,
   Platform,
   KeyboardAvoidingView,
   Animated,
@@ -20,6 +19,7 @@ import { useQuery, useQueryClient, useMutation } from '@tanstack/react-query';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import type { RouteProp } from '@react-navigation/native';
 import { Ionicons } from '@expo/vector-icons';
+import { Image } from 'expo-image';
 import dayjs from 'dayjs';
 import 'dayjs/locale/ru';
 import {
@@ -160,14 +160,14 @@ const GroupCustomChatScreen: React.FC<Props> = ({ navigation, route }) => {
       setHasMore(result.hasMore);
       return result;
     },
-    staleTime: 0,
+    staleTime: 5 * 60 * 1000,
     refetchOnWindowFocus: false,
   });
 
   const { data: pinnedMessage } = useQuery({
     queryKey: ['pinned', chatId],
     queryFn: () => getPinnedMessage(chatId),
-    staleTime: 5000,
+    staleTime: 60_000,
   });
 
   const clearUnread = useCallback(() => {
@@ -453,7 +453,7 @@ const GroupCustomChatScreen: React.FC<Props> = ({ navigation, route }) => {
           <TouchableOpacity style={styles.imageModalClose} onPress={() => setFullscreenImage(null)}>
             <Ionicons name="close" size={28} color="#fff" />
           </TouchableOpacity>
-          {fullscreenImage && <Image source={{ uri: fullscreenImage }} style={styles.fullscreenImage} resizeMode="contain" />}
+          {fullscreenImage && <Image source={{ uri: fullscreenImage }} cachePolicy="disk" style={styles.fullscreenImage} contentFit="contain" />}
         </View>
       </Modal>
 

@@ -1,7 +1,6 @@
 import React, { useState, useEffect, useCallback } from 'react';
 import {
   View,
-  Image,
   TouchableOpacity,
   StyleSheet,
   Modal,
@@ -12,6 +11,7 @@ import {
   Text,
   StatusBar,
 } from 'react-native';
+import { Image } from 'expo-image';
 import { Ionicons } from '@expo/vector-icons';
 import * as FileSystem from 'expo-file-system/legacy';
 import * as MediaLibrary from 'expo-media-library';
@@ -116,7 +116,7 @@ const ImageViewer: React.FC<ImageViewerProps> = ({ uri, onClose }) => {
         </View>
 
         {/* Image */}
-        <Image source={{ uri }} style={styles.image} resizeMode="contain" />
+        <Image source={{ uri }} cachePolicy="disk" style={styles.image} contentFit="contain" />
 
         {/* Bottom — save to gallery */}
         <View style={styles.bottomBar}>

@@ -2,7 +2,6 @@ import React, { useRef, useState } from 'react';
 import {
   View,
   Text,
-  Image,
   StyleSheet,
   TouchableOpacity,
   Alert,
@@ -12,6 +11,7 @@ import {
   ScrollView,
   Dimensions,
 } from 'react-native';
+import { Image } from 'expo-image';
 import Swipeable from 'react-native-gesture-handler/Swipeable';
 import { Ionicons } from '@expo/vector-icons';
 import * as Clipboard from 'expo-clipboard';
@@ -218,8 +218,9 @@ const MessageBubble: React.FC<MessageBubbleProps> = ({
         >
           <Image
             source={{ uri: message.content }}
+            cachePolicy="disk"
             style={styles.image}
-            resizeMode="cover"
+            contentFit="cover"
           />
           <Text style={[styles.timeText, isOwn ? styles.ownTime : { color: colors.textMuted }]}>
             {timeStr}

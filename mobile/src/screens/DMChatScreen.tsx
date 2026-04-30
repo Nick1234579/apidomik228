@@ -156,7 +156,7 @@ const DMChatScreen: React.FC<Props> = ({ navigation, route }) => {
       setHasMore(result.hasMore);
       return result;
     },
-    staleTime: 0,
+    staleTime: 5 * 60 * 1000,
     refetchOnWindowFocus: false,
   });
 
@@ -164,7 +164,7 @@ const DMChatScreen: React.FC<Props> = ({ navigation, route }) => {
   const { data: pinnedMessage } = useQuery({
     queryKey: ['pinned', chatId],
     queryFn: () => getPinnedMessage(chatId),
-    staleTime: 5000,
+    staleTime: 60_000,
   });
 
   // Read receipts — загрузить при входе в чат
