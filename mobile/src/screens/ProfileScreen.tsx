@@ -13,6 +13,7 @@ import {
 } from 'react-native';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import * as ImagePicker from 'expo-image-picker';
+import { compressAvatar } from '../utils/compressImage';
 import { Ionicons } from '@expo/vector-icons';
 import { updateProfile, uploadAvatar, deleteAccount, getBlockedUsers, unblockUser, type BlockedUser } from '../api/users';
 import { useAuthStore } from '../stores/authStore';
@@ -89,12 +90,13 @@ const ProfileScreen: React.FC = () => {
           }
           const result = await ImagePicker.launchImageLibraryAsync({
             mediaTypes: ImagePicker.MediaTypeOptions.Images,
-            quality: 0.8,
+            quality: 0.6,
             allowsEditing: true,
             aspect: [1, 1],
           });
           if (!result.canceled && result.assets[0]) {
-            await doUploadAvatar(result.assets[0].uri);
+            const compressed = await compressAvatar(result.assets[0].uri);
+            await doUploadAvatar(compressed);
           }
         },
       },
@@ -107,12 +109,13 @@ const ProfileScreen: React.FC = () => {
             return;
           }
           const result = await ImagePicker.launchCameraAsync({
-            quality: 0.8,
+            quality: 0.6,
             allowsEditing: true,
             aspect: [1, 1],
           });
           if (!result.canceled && result.assets[0]) {
-            await doUploadAvatar(result.assets[0].uri);
+            const compressed = await compressAvatar(result.assets[0].uri);
+            await doUploadAvatar(compressed);
           }
         },
       },

@@ -7,9 +7,9 @@
  */
 export async function compressImage(
   file: File,
-  maxSide = 2560,
-  quality = 0.92,
-  threshold = 2 * 1024 * 1024,
+  maxSide = 1600,
+  quality = 0.75,
+  threshold = 500 * 1024,
 ): Promise<File> {
   // GIF не сжимаем — потеряем анимацию
   if (file.type === "image/gif") return file;

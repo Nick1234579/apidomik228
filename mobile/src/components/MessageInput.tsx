@@ -93,7 +93,7 @@ const MessageInput = forwardRef<MessageInputHandle, MessageInputProps>(
 
       const result = await ImagePicker.launchImageLibraryAsync({
         mediaTypes: ImagePicker.MediaTypeOptions.Images,
-        quality: 0.8,
+        quality: 0.6,
         allowsEditing: false,
       });
 
@@ -120,7 +120,7 @@ const MessageInput = forwardRef<MessageInputHandle, MessageInputProps>(
       }
 
       const result = await ImagePicker.launchCameraAsync({
-        quality: 0.8,
+        quality: 0.6,
         allowsEditing: false,
       });
 
