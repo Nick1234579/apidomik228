@@ -250,7 +250,10 @@ export async function handleGetOwner(req: Request): Promise<Response> {
 
   const [row] = await sql`
     SELECT id, first_name, last_name, avatar_url, bio
-    FROM users WHERE role = 'owner' AND status = 'active' LIMIT 1
+    FROM users
+    WHERE role = 'owner' AND status = 'active'
+    ORDER BY created_at ASC
+    LIMIT 1
   `;
   if (!row) return err("Владелец не найден", 404);
   return ok({ id: row.id, firstName: row.firstName, lastName: row.lastName, avatarUrl: row.avatarUrl, bio: row.bio });
@@ -337,10 +340,12 @@ export async function handleGetChats(req: Request): Promise<Response> {
   `;
 
   // Групповые чаты (кроме системного общего)
+  await sql`ALTER TABLE chats ADD COLUMN IF NOT EXISTS avatar_url TEXT`;
   const groupRows = await sql`
     SELECT
       c.id AS chat_id,
       c.name AS group_name,
+      c.avatar_url AS group_avatar_url,
       (SELECT COUNT(*)::int FROM chat_members WHERE chat_id = c.id) AS member_count,
       (SELECT content FROM messages WHERE chat_id = c.id ORDER BY created_at DESC LIMIT 1) AS last_message,
       (SELECT created_at FROM messages WHERE chat_id = c.id ORDER BY created_at DESC LIMIT 1) AS last_at
@@ -370,7 +375,7 @@ export async function handleGetChats(req: Request): Promise<Response> {
       userId: null as string | null,
       firstName: null as string | null,
       lastName: null as string | null,
-      avatarUrl: null as string | null,
+      avatarUrl: r.groupAvatarUrl ?? null,
       role: null as string | null,
       groupName: r.groupName,
       memberCount: r.memberCount,

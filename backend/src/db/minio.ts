@@ -14,25 +14,27 @@ export async function initMinio(): Promise<void> {
   const exists = await minioClient.bucketExists(BUCKET);
   if (!exists) {
     await minioClient.makeBucket(BUCKET);
-    // Публичный read-only доступ
-    await minioClient.setBucketPolicy(
-      BUCKET,
-      JSON.stringify({
-        Version: "2012-10-17",
-        Statement: [
-          {
-            Effect: "Allow",
-            Principal: { AWS: ["*"] },
-            Action: ["s3:GetObject"],
-            Resource: [`arn:aws:s3:::${BUCKET}/*`],
-          },
-        ],
-      })
-    );
     console.log(`✅ MinIO bucket "${BUCKET}" created`);
   } else {
     console.log(`✅ MinIO connected (bucket: ${BUCKET})`);
   }
+
+  // Публичный read-only доступ (нужен для загрузки картинок в мобильном/веб).
+  // В dev окружении бакет может уже существовать — поэтому политику ставим всегда.
+  await minioClient.setBucketPolicy(
+    BUCKET,
+    JSON.stringify({
+      Version: "2012-10-17",
+      Statement: [
+        {
+          Effect: "Allow",
+          Principal: { AWS: ["*"] },
+          Action: ["s3:GetObject"],
+          Resource: [`arn:aws:s3:::${BUCKET}/*`],
+        },
+      ],
+    })
+  );
 }
 
 export async function uploadFile(
@@ -46,7 +48,15 @@ export async function uploadFile(
   // Публичный URL — через который браузер может скачать файл
   const publicUrl = process.env["MINIO_PUBLIC_URL"];
   if (publicUrl) {
-    return `${publicUrl}/${objectName}`;
+    const base = publicUrl.replace(/\/+$/, "");
+    // MINIO_PUBLIC_URL может быть:
+    // - http://host:9000
+    // - http://host:9000/<bucket>
+    // В обоих случаях вернём корректный публичный путь к объекту.
+    if (base.endsWith(`/${BUCKET}`)) {
+      return `${base}/${objectName}`;
+    }
+    return `${base}/${BUCKET}/${objectName}`;
   }
   // Fallback: localhost:9000
   const port = process.env["MINIO_PORT"] ?? "9000";

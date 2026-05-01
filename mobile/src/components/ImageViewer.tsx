@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useCallback } from 'react';
 import {
+  Animated,
   View,
   TouchableOpacity,
   StyleSheet,
@@ -10,6 +11,7 @@ import {
   ActivityIndicator,
   Text,
   StatusBar,
+  GestureResponderEvent,
 } from 'react-native';
 import { Image } from 'expo-image';
 import { Ionicons } from '@expo/vector-icons';
@@ -18,6 +20,8 @@ import * as MediaLibrary from 'expo-media-library';
 import * as Sharing from 'expo-sharing';
 
 const { width: SCREEN_W, height: SCREEN_H } = Dimensions.get('window');
+const SWIPE_CLOSE_DISTANCE = 90;
+const SWIPE_CLOSE_VELOCITY = 1.0;
 
 interface ImageViewerProps {
   uri: string | null;
@@ -44,15 +48,29 @@ const ImageViewer: React.FC<ImageViewerProps> = ({ uri, onClose }) => {
   const [saving, setSaving] = useState(false);
   const [saved, setSaved] = useState(false);
   const [permissionGranted, setPermissionGranted] = useState(false);
-
+  const [isClosing, setIsClosing] = useState(false);
+  const dragStartYRef = React.useRef<number | null>(null);
+  const dragStartTsRef = React.useRef<number | null>(null);
+  const translateY = React.useRef(new Animated.Value(0)).current;
+  const resetDragState = () => {
+    dragStartYRef.current = null;
+    dragStartTsRef.current = null;
+  };
+  const backdropOpacity = translateY.interpolate({
+    inputRange: [-SCREEN_H, 0, SCREEN_H],
+    outputRange: [0, 1, 0],
+    extrapolate: 'clamp',
+  });
   useEffect(() => {
     if (uri) {
       setSaved(false);
+      setIsClosing(false);
+      translateY.setValue(0);
       MediaLibrary.getPermissionsAsync(true, ['photo']).then(({ status, accessPrivileges }) => {
         setPermissionGranted(status === 'granted' || accessPrivileges === 'limited');
       });
     }
-  }, [uri]);
+  }, [translateY, uri]);
 
   const ensurePermission = useCallback(async (): Promise<boolean> => {
     if (permissionGranted) return true;
@@ -71,9 +89,60 @@ const ImageViewer: React.FC<ImageViewerProps> = ({ uri, onClose }) => {
     return ok;
   }, [permissionGranted]);
 
-  if (!uri) return null;
+  const animateBack = () => {
+    Animated.spring(translateY, {
+      toValue: 0,
+      useNativeDriver: true,
+      tension: 80,
+      friction: 10,
+    }).start();
+  };
+
+  const handleDragStart = (e: GestureResponderEvent) => {
+    if (isClosing) return;
+    dragStartYRef.current = e.nativeEvent.pageY;
+    dragStartTsRef.current = e.nativeEvent.timestamp;
+  };
+
+  const handleDragMove = (e: GestureResponderEvent) => {
+    if (isClosing) return;
+    if (dragStartYRef.current == null) return;
+    const dy = e.nativeEvent.pageY - dragStartYRef.current;
+    translateY.setValue(dy);
+  };
+
+  const handleDragEnd = (e: GestureResponderEvent) => {
+    const startY = dragStartYRef.current;
+    const startTs = dragStartTsRef.current;
+    if (startY == null || startTs == null) {
+      resetDragState();
+      return;
+    }
+
+    const dy = e.nativeEvent.pageY - startY;
+    const dtSec = Math.max((e.nativeEvent.timestamp - startTs) / 1000, 0.001);
+    const vy = dy / dtSec;
+    const shouldClose = Math.abs(dy) > SWIPE_CLOSE_DISTANCE || Math.abs(vy) > SWIPE_CLOSE_VELOCITY * 1000;
+
+    resetDragState();
+
+    if (shouldClose) {
+      setIsClosing(true);
+      Animated.timing(translateY, {
+        toValue: dy >= 0 ? SCREEN_H : -SCREEN_H,
+        duration: 180,
+        useNativeDriver: true,
+      }).start(() => {
+        onClose();
+      });
+      return;
+    }
+
+    animateBack();
+  };
 
   const handleSave = async () => {
+    if (!uri) return;
     if (saving || saved) return;
     setSaving(true);
     try {
@@ -103,10 +172,19 @@ const ImageViewer: React.FC<ImageViewerProps> = ({ uri, onClose }) => {
     }
   };
 
+  if (!uri) return null;
+
   return (
-    <Modal visible={!!uri} transparent animationType="fade" onRequestClose={onClose}>
+    <Modal
+      visible={!!uri}
+      transparent
+      animationType="none"
+      onRequestClose={() => {
+        if (!isClosing) onClose();
+      }}
+    >
       <StatusBar barStyle="light-content" />
-      <View style={styles.container}>
+      <Animated.View style={[styles.container, { opacity: backdropOpacity }]}>
         {/* Top bar — close */}
         <View style={styles.topBar}>
           <View style={{ flex: 1 }} />
@@ -116,14 +194,33 @@ const ImageViewer: React.FC<ImageViewerProps> = ({ uri, onClose }) => {
         </View>
 
         {/* Image */}
-        <Image source={{ uri }} cachePolicy="disk" style={styles.image} contentFit="contain" />
+        <Animated.View
+          style={[styles.imageWrap, { transform: [{ translateY }] }]}
+          onStartShouldSetResponder={() => true}
+          onMoveShouldSetResponder={() => true}
+          onResponderGrant={handleDragStart}
+          onResponderMove={handleDragMove}
+          onResponderRelease={handleDragEnd}
+          onResponderTerminate={() => {
+            resetDragState();
+            animateBack();
+          }}
+          onResponderTerminationRequest={() => false}
+        >
+          <Image
+            source={{ uri }}
+            cachePolicy="disk"
+            style={styles.image}
+            contentFit="contain"
+          />
+        </Animated.View>
 
         {/* Bottom — save to gallery */}
         <View style={styles.bottomBar}>
           <TouchableOpacity
             style={[styles.actionBtn, saved && styles.actionBtnDone]}
             onPress={handleSave}
-            disabled={saving || saved}
+            disabled={saving || saved || isClosing}
             activeOpacity={0.7}
           >
             {saving ? (
@@ -141,7 +238,7 @@ const ImageViewer: React.FC<ImageViewerProps> = ({ uri, onClose }) => {
             )}
           </TouchableOpacity>
         </View>
-      </View>
+      </Animated.View>
     </Modal>
   );
 };
@@ -170,9 +267,13 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  image: {
+  imageWrap: {
     width: SCREEN_W,
     height: SCREEN_H * 0.75,
+  },
+  image: {
+    width: '100%',
+    height: '100%',
   },
   bottomBar: {
     position: 'absolute',

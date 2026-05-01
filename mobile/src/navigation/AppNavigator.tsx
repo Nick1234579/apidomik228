@@ -13,6 +13,9 @@ import DMChatScreen from '../screens/DMChatScreen';
 import UserProfileScreen from '../screens/UserProfileScreen';
 import AdminScreen from '../screens/AdminScreen';
 import LegalScreen from '../screens/LegalScreen';
+import { useQuery } from '@tanstack/react-query';
+import { apiClient } from '../api/client';
+import { getChats } from '../api/chats';
 import { useTheme } from '../theme/useTheme';
 import { useWebSocket } from '../hooks/useWebSocket';
 
@@ -118,6 +121,21 @@ const MainTabs: React.FC = () => {
   useWebSocket(); // Глобальное подключение WS — сообщения приходят на любом табе
   const tabBarHeight = 52 + Math.max(insets.bottom, Platform.OS === 'android' ? 8 : 0);
 
+  // DM unread badge для вкладки «Личка»
+  const { data: chats } = useQuery({ queryKey: ['chats'], queryFn: getChats, refetchInterval: 30000 });
+  const { data: unreadCounts = {} } = useQuery({
+    queryKey: ['unread'],
+    queryFn: () =>
+      apiClient
+        .get<{ ok: boolean; data: Record<string, number> }>('/api/messages/unread')
+        .then((r) => r.data.data ?? {})
+        .catch(() => ({} as Record<string, number>)),
+    refetchInterval: 15000,
+  });
+  const dmUnread = (chats ?? [])
+    .filter((c) => c.type === 'direct')
+    .reduce((sum, c) => sum + (unreadCounts[c.id] ?? 0), 0);
+
   return (
     <Tab.Navigator
       screenOptions={{
@@ -202,6 +220,8 @@ const MainTabs: React.FC = () => {
         options={{
           title: 'Сообщения',
           tabBarLabel: 'Личка',
+          tabBarBadge: dmUnread > 0 ? (dmUnread > 99 ? '99+' : dmUnread) : undefined,
+          tabBarBadgeStyle: { backgroundColor: colors.honey, color: '#fff', fontSize: 11, fontWeight: '700' },
           tabBarIcon: ({ focused }) => (
             <TabBarIcon
               name={focused ? 'mail' : 'mail-outline'}
@@ -253,17 +273,35 @@ const AppNavigator: React.FC = () => {
       <RootStack.Screen
         name="DMChat"
         component={DMChatScreen}
-        options={({ route }) => ({ title: route.params.userName })}
+        options={({ route }) => ({
+          title: route.params.userName,
+          gestureEnabled: true,
+          fullScreenGestureEnabled: true,
+          animation: 'slide_from_right',
+          headerBackTitle: '',
+        })}
       />
       <RootStack.Screen
         name="GroupCustomChat"
         component={GroupCustomChatScreen}
-        options={({ route }) => ({ title: route.params.groupName })}
+        options={({ route }) => ({
+          title: route.params.groupName,
+          gestureEnabled: true,
+          fullScreenGestureEnabled: true,
+          animation: 'slide_from_right',
+          headerBackTitle: '',
+        })}
       />
       <RootStack.Screen
         name="UserProfile"
         component={UserProfileScreen}
-        options={{ title: 'Профиль' }}
+        options={{
+          title: 'Профиль',
+          gestureEnabled: true,
+          fullScreenGestureEnabled: true,
+          animation: 'slide_from_right',
+          headerBackTitle: '',
+        }}
       />
       <RootStack.Screen
         name="Admin"

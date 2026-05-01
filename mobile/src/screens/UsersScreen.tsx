@@ -53,7 +53,7 @@ const UsersScreen: React.FC<Props> = ({ navigation }) => {
     mutationFn: (userId: string) => getOrCreateDirect(userId),
     onSuccess: (chat, userId) => {
       const targetUser = users?.find((u) => u.id === userId);
-      (navigation as NativeStackNavigationProp<RootStackParamList>).navigate('DMChat', {
+      (navigation as unknown as NativeStackNavigationProp<RootStackParamList>).navigate('DMChat', {
         chatId: chat.id,
         userId,
         userName: targetUser
@@ -82,7 +82,7 @@ const UsersScreen: React.FC<Props> = ({ navigation }) => {
       user={item}
       isOnline={onlineSet.has(item.id)}
       onPress={() => {
-        (navigation as NativeStackNavigationProp<RootStackParamList>).navigate('UserProfile', {
+        (navigation as unknown as NativeStackNavigationProp<RootStackParamList>).navigate('UserProfile', {
           userId: item.id,
         });
       }}
@@ -92,7 +92,7 @@ const UsersScreen: React.FC<Props> = ({ navigation }) => {
           onPress={() => openDMMutation.mutate(item.id)}
           disabled={openDMMutation.isPending}
         >
-          <Ionicons name="chatbubble-outline" size={24} color={colors.honey} />
+          <Ionicons name="chatbubble-outline" size={24} color="#F28C00" />
         </TouchableOpacity>
       }
     />

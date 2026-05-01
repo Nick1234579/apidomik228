@@ -20,6 +20,7 @@ import 'dayjs/locale/ru';
 import Avatar from './Avatar';
 import MessageText from './MessageText';
 import { useTheme } from '../theme/useTheme';
+import { parseForward, type ForwardedInfo } from '../utils/forwardMessage';
 import type { Message } from '../api/messages';
 import type { User } from '../api/auth';
 
@@ -160,7 +161,7 @@ const MessageBubble: React.FC<MessageBubbleProps> = ({
     });
   }
 
-  if (onForward && message.type === 'text') {
+  if (onForward) {
     actions.push({ icon: 'share-outline', label: 'Переслать', onPress: () => { closeMenu(); onForward(message); } });
   }
 
@@ -207,16 +208,85 @@ const MessageBubble: React.FC<MessageBubbleProps> = ({
 
   const reactions: Reaction[] = (message as any).reactions ?? [];
 
+  // Parse forwarded message
+  const forwardInfo: ForwardedInfo | null = message.type === 'text' ? parseForward(message.content) : null;
+  const isImageLike = message.type === 'image' || forwardInfo?.originalType === 'image';
+
   const handleReact = (emoji: string) => {
     onReact?.(message.id, emoji);
   };
 
+  const renderForwardHeader = (info: ForwardedInfo) => (
+    <View style={[styles.forwardHeader, { borderLeftColor: colors.honey }]}>
+      <Text style={[styles.forwardTitle, { color: colors.honey }]}>Переслано</Text>
+      <Text style={[styles.forwardFrom, { color: colors.text }]} numberOfLines={1}>
+        От {info.from}
+      </Text>
+    </View>
+  );
+
   const bubbleContent = () => {
+    // Forwarded image
+    if (forwardInfo && forwardInfo.originalType === 'image') {
+      return (
+        <View>
+          <View style={styles.fwdImageLabel}>
+            <Ionicons name="arrow-redo" size={11} color={colors.honey} />
+            <Text style={[styles.fwdImageLabelText, { color: colors.text }]} numberOfLines={1}>
+              От {forwardInfo.from}
+            </Text>
+          </View>
+          <TouchableOpacity
+            onPress={() => onImagePress && onImagePress(forwardInfo.content)}
+            onLongPress={handleLongPress}
+            activeOpacity={0.9}
+            delayLongPress={250}
+          >
+            <Image
+              source={{ uri: forwardInfo.content }}
+              cachePolicy="disk"
+              style={[styles.image, { borderRadius: 0 }]}
+              contentFit="cover"
+            />
+            <View style={styles.imageTimeOverlay}>
+              <Text style={styles.imageTimeText}>{timeStr}</Text>
+            </View>
+          </TouchableOpacity>
+        </View>
+      );
+    }
+
+    // Forwarded text
+    if (forwardInfo && forwardInfo.originalType === 'text') {
+      return (
+        <>
+          {renderForwardHeader(forwardInfo)}
+          <MessageText
+            text={forwardInfo.content}
+            style={[styles.messageText, isOwn ? styles.ownText : { color: colors.text }]}
+            linkColor="#1565C0"
+          />
+          <View style={styles.timeRow}>
+            <Text style={[styles.timeText, isOwn ? styles.ownTime : { color: colors.textMuted }]}>
+              {timeStr}
+            </Text>
+            {isOwn && (
+              <Text style={[styles.statusText, isRead ? { color: '#4FC3F7' } : styles.ownTime]}>
+                {chatType === 'direct' ? (isRead ? ' ✓✓' : ' ✓') : ' ✓'}
+              </Text>
+            )}
+          </View>
+        </>
+      );
+    }
+
     if (message.type === 'image') {
       return (
         <TouchableOpacity
           onPress={() => onImagePress && onImagePress(message.content)}
+          onLongPress={handleLongPress}
           activeOpacity={0.9}
+          delayLongPress={250}
         >
           <Image
             source={{ uri: message.content }}
@@ -224,9 +294,14 @@ const MessageBubble: React.FC<MessageBubbleProps> = ({
             style={styles.image}
             contentFit="cover"
           />
-          <Text style={[styles.timeText, isOwn ? styles.ownTime : { color: colors.textMuted }]}>
-            {timeStr}
-          </Text>
+          <View style={styles.imageTimeOverlay}>
+            <Text style={styles.imageTimeText}>{timeStr}</Text>
+            {isOwn && (
+              <Text style={[styles.imageTimeText, isRead && { color: '#4FC3F7' }]}>
+                {chatType === 'direct' ? (isRead ? ' ✓✓' : ' ✓') : ' ✓'}
+              </Text>
+            )}
+          </View>
         </TouchableOpacity>
       );
     }
@@ -284,23 +359,28 @@ const MessageBubble: React.FC<MessageBubbleProps> = ({
           activeOpacity={0.7}
           onPress={() => message.senderId && onAvatarPress?.(message.senderId)}
           disabled={!onAvatarPress}
+          hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
         >
           <Avatar
             uri={message.sender?.avatarUrl}
             firstName={message.sender?.firstName}
             lastName={message.sender?.lastName}
-            size={30}
+            size={40}
           />
         </TouchableOpacity>
       )}
-      <View style={[styles.bubbleWrapper, isOwn && styles.bubbleWrapperOwn]}>
+      <View style={[
+        styles.bubbleWrapper,
+        isOwn && styles.bubbleWrapperOwn,
+        (message.type === 'image' || forwardInfo?.originalType === 'image') && styles.bubbleWrapperImage,
+      ]}>
         {!isOwn && (
           <TouchableOpacity
             activeOpacity={0.7}
             onPress={() => message.senderId && onAvatarPress?.(message.senderId)}
             disabled={!onAvatarPress}
           >
-            <Text style={[styles.senderName, { color: colors.honey }]}>
+            <Text style={[styles.senderName, { color: colors.text }]}>
               {message.sender?.firstName} {message.sender?.lastName}
             </Text>
           </TouchableOpacity>
@@ -310,7 +390,9 @@ const MessageBubble: React.FC<MessageBubbleProps> = ({
             styles.bubble,
             isOwn ? ownBubbleStyle : otherBubbleStyle,
             message.type === 'image' && styles.imageBubble,
-            !isOwn && { borderWidth: 1, borderColor: colors.border },
+            message.type === 'image' && { backgroundColor: 'transparent', shadowOpacity: 0, elevation: 0 },
+            forwardInfo?.originalType === 'image' && { padding: 0, overflow: 'hidden' as const },
+            !isOwn && message.type !== 'image' && forwardInfo?.originalType !== 'image' && { borderWidth: 1, borderColor: colors.border },
           ]}
         >
           {bubbleContent()}
@@ -339,19 +421,25 @@ const MessageBubble: React.FC<MessageBubbleProps> = ({
 
   return (
     <>
-      <Swipeable
-        ref={swipeableRef}
-        renderLeftActions={!isOwn ? renderSwipeAction : undefined}
-        renderRightActions={isOwn ? renderSwipeAction : undefined}
-        onSwipeableOpen={handleSwipeOpen}
-        friction={2}
-        overshootLeft={false}
-        overshootRight={false}
-        leftThreshold={60}
-        rightThreshold={60}
-      >
-        {bubbleNode}
-      </Swipeable>
+      {isImageLike ? (
+        // Для фото/стикеров не перехватываем горизонтальный жест —
+        // иначе iOS свайп-назад становится "тяжёлым" прямо на картинке.
+        bubbleNode
+      ) : (
+        <Swipeable
+          ref={swipeableRef}
+          renderLeftActions={!isOwn ? renderSwipeAction : undefined}
+          renderRightActions={isOwn ? renderSwipeAction : undefined}
+          onSwipeableOpen={handleSwipeOpen}
+          friction={2}
+          overshootLeft={false}
+          overshootRight={false}
+          leftThreshold={60}
+          rightThreshold={60}
+        >
+          {bubbleNode}
+        </Swipeable>
+      )}
 
       {/* Action Menu Modal */}
       <Modal
@@ -422,7 +510,7 @@ const styles = StyleSheet.create({
     alignItems: 'flex-end',
     marginVertical: 1,
     paddingHorizontal: 6,
-    gap: 4,
+    gap: 10,
   },
   ownRow: {
     justifyContent: 'flex-end',
@@ -435,6 +523,9 @@ const styles = StyleSheet.create({
   },
   bubbleWrapperOwn: {
     alignItems: 'flex-end',
+  },
+  bubbleWrapperImage: {
+    maxWidth: '80%',
   },
   senderName: {
     fontSize: 13,
@@ -484,9 +575,38 @@ const styles = StyleSheet.create({
     fontSize: 11,
   },
   image: {
-    width: 220,
-    height: 180,
+    width: SCREEN_WIDTH * 0.6,
+    height: SCREEN_WIDTH * 0.5,
     borderRadius: 14,
+  },
+  fwdImageLabel: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    paddingHorizontal: 8,
+    paddingVertical: 5,
+    gap: 4,
+    borderTopLeftRadius: 14,
+    borderTopRightRadius: 14,
+  },
+  fwdImageLabelText: {
+    fontSize: 12,
+    fontWeight: '600',
+  },
+  imageTimeOverlay: {
+    position: 'absolute',
+    bottom: 6,
+    right: 8,
+    flexDirection: 'row',
+    alignItems: 'center',
+    backgroundColor: 'rgba(0,0,0,0.45)',
+    paddingHorizontal: 6,
+    paddingVertical: 2,
+    borderRadius: 8,
+  },
+  imageTimeText: {
+    color: '#fff',
+    fontSize: 12,
+    fontWeight: '500',
   },
   systemContainer: {
     alignItems: 'center',
@@ -500,6 +620,20 @@ const styles = StyleSheet.create({
     borderRadius: 12,
     textAlign: 'center',
     overflow: 'hidden',
+  },
+  forwardHeader: {
+    borderLeftWidth: 3,
+    paddingLeft: 8,
+    marginBottom: 8,
+  },
+  forwardTitle: {
+    fontSize: 12,
+    fontWeight: '700',
+  },
+  forwardFrom: {
+    fontSize: 14,
+    fontWeight: '600',
+    marginTop: 1,
   },
   replyContainer: {
     flexDirection: 'row',

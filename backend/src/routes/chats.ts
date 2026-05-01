@@ -1,8 +1,10 @@
 import { sql } from "@/db/client";
+import { uploadFile } from "@/db/minio";
 import { requireAuth } from "@/middleware/guard";
 import { requireModerator } from "@/middleware/guard";
 import { ok, err } from "@/utils/response";
 import { z } from "zod";
+import crypto from "node:crypto";
 
 const CreateGroupSchema = z.object({
   name: z.string().min(1, "Название обязательно").max(100, "Максимум 100 символов").trim(),
@@ -172,4 +174,44 @@ export async function handleRemoveGroupMember(req: Request, chatId: string, user
   await sql`DELETE FROM chat_members WHERE chat_id = ${chatId} AND user_id = ${userId}`;
 
   return ok({ ok: true });
+}
+
+// POST /api/chats/:id/avatar — загрузить аватарку группы
+export async function handleUploadGroupAvatar(req: Request, chatId: string): Promise<Response> {
+  const user = await requireAuth(req);
+  if (user instanceof Response) return user;
+
+  // Добавляем колонки если нет
+  await sql`ALTER TABLE chats ADD COLUMN IF NOT EXISTS avatar_url TEXT`;
+  await sql`ALTER TABLE chats ADD COLUMN IF NOT EXISTS created_by UUID REFERENCES users(id) ON DELETE SET NULL`;
+
+  const [chat] = await sql`SELECT id, type, created_by FROM chats WHERE id = ${chatId} AND type = 'group'`;
+  if (!chat) return err("Группа не найдена", 404);
+
+  // Проверяем что пользователь — участник группы
+  const [isMember] = await sql`
+    SELECT 1 FROM chat_members WHERE chat_id = ${chatId} AND user_id = ${user.sub}
+  `;
+
+  const isSysMod = user.role === "owner" || user.role === "moderator";
+  const isCreator = chat.createdBy === user.sub;
+  if (!isSysMod && !isCreator && !isMember) return err("Нет прав на изменение аватара", 403);
+
+  const formData = await req.formData();
+  const file = formData.get("file");
+  if (!file || !(file instanceof File)) return err("Файл не найден");
+
+  const allowed = ["image/jpeg", "image/png", "image/webp"];
+  if (!allowed.includes(file.type)) return err("Только JPEG, PNG, WebP");
+  if (file.size > 5 * 1024 * 1024) return err("Максимум 5 МБ");
+
+  const extMap: Record<string, string> = { "image/jpeg": "jpg", "image/png": "png", "image/webp": "webp" };
+  const ext = extMap[file.type] ?? "jpg";
+  const objectName = `group-avatars/${chatId}/${crypto.randomUUID()}.${ext}`;
+  const buffer = Buffer.from(await file.arrayBuffer());
+  const url = await uploadFile(objectName, buffer, file.type);
+
+  await sql`UPDATE chats SET avatar_url = ${url} WHERE id = ${chatId}`;
+
+  return ok({ avatarUrl: url });
 }

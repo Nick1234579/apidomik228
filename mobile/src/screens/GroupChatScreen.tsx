@@ -45,8 +45,10 @@ import ChatSearchBar from '../components/ChatSearchBar';
 import OwnerBanner from '../components/OwnerBanner';
 import ImageViewer from '../components/ImageViewer';
 import ReportModal from '../components/ReportModal';
+import ForwardChatPicker from '../components/ForwardChatPicker';
 import { MessageSkeleton } from '../components/SkeletonLoader';
 import { useTheme } from '../theme/useTheme';
+import { encodeForward } from '../utils/forwardMessage';
 import { GROUP_CHAT_ID } from '../config';
 
 dayjs.locale('ru');
@@ -55,11 +57,13 @@ const GroupChatScreen: React.FC = () => {
   const navigation = useNavigation<NativeStackNavigationProp<RootStackParamList>>();
   const { user } = useAuthStore();
   const { colors } = useTheme();
+  // Тестовый оранжевый акцент (как на референсе)
+  const accent = '#F28C00';
   const queryClient = useQueryClient();
   const isMod = user?.role === 'owner' || user?.role === 'moderator';
 
   const messages = useChatStore((s) => s.messages[GROUP_CHAT_ID] ?? []);
-  const { setMessages, prependMessages, addMessage } = useChatStore();
+  const { setMessages, prependMessages, addMessage, updateReactions } = useChatStore();
   const typingUsers = useChatStore((s) =>
     s.typingUsers.filter(
       (t) => t.chatId === GROUP_CHAT_ID && t.userId !== user?.id && t.expiresAt > Date.now()
@@ -70,6 +74,7 @@ const GroupChatScreen: React.FC = () => {
   const [editingMessage, setEditingMessage] = useState<Message | null>(null);
   const [fullscreenImage, setFullscreenImage] = useState<string | null>(null);
   const [reportMessage, setReportMessage] = useState<Message | null>(null);
+  const [forwardMessage, setForwardMessage] = useState<Message | null>(null);
   const [hasMore, setHasMore] = useState(true);
   const [loadingMore, setLoadingMore] = useState(false);
   const [showScrollBtn, setShowScrollBtn] = useState(false);
@@ -275,7 +280,10 @@ const GroupChatScreen: React.FC = () => {
   };
 
   const handleReact = async (messageId: string, emoji: string) => {
-    try { await reactToMessage(messageId, emoji); } catch {}
+    try {
+      const reactions = await reactToMessage(messageId, emoji);
+      updateReactions(messageId, reactions);
+    } catch {}
   };
 
   const handlePin = async (messageId: string) => {
@@ -294,9 +302,32 @@ const GroupChatScreen: React.FC = () => {
   };
 
   const handleForward = (msg: Message) => {
-    const forwarded = `↩ Переслано от ${msg.sender?.firstName ?? ''} ${msg.sender?.lastName ?? ''}:\n${msg.content}`;
-    inputRef.current?.setText(forwarded);
-    setTimeout(() => inputRef.current?.focus(), 100);
+    setForwardMessage(msg);
+  };
+
+  const handleForwardToChat = async (chat: { id: string; type: string; name: string | null; participants: any[] }) => {
+    if (!forwardMessage) return;
+    const senderName = `${forwardMessage.sender?.firstName ?? ''} ${forwardMessage.sender?.lastName ?? ''}`.trim();
+    const fwdContent = encodeForward(
+      senderName,
+      forwardMessage.type === 'image' ? forwardMessage.content : forwardMessage.content,
+      forwardMessage.type === 'image' ? 'image' : 'text',
+    );
+    try {
+      await sendMessage({ chatId: chat.id, content: fwdContent, type: 'text' });
+      setForwardMessage(null);
+      // Navigate to the target chat
+      if (chat.id === GROUP_CHAT_ID) {
+        // Already here
+      } else if (chat.type === 'group') {
+        navigation.navigate('GroupCustomChat', { chatId: chat.id, groupName: chat.name ?? 'Группа' });
+      } else {
+        const other = chat.participants.find((p: any) => p.id !== user?.id) ?? chat.participants[0];
+        navigation.navigate('DMChat', { chatId: chat.id, userId: other?.id ?? '', userName: chat.name ?? '' });
+      }
+    } catch {
+      Alert.alert('Ошибка', 'Не удалось переслать сообщение');
+    }
   };
 
   const handleLoadMore = async () => {
@@ -401,13 +432,21 @@ const GroupChatScreen: React.FC = () => {
           </Text>
         )}
         {onlineCount != null && onlineCount > 0 && (
-          <Text style={[styles.onlineText, { color: colors.honey }]}>
-            {memberCount > 0 ? ', ' : ''}🟢 {onlineCount} в сети
-          </Text>
+          <>
+            {memberCount > 0 ? <Text style={[styles.onlineText, { color: colors.textMuted }]}>, </Text> : null}
+            <View style={[styles.onlineDot, { backgroundColor: accent }]} />
+            <Text style={[styles.onlineText, { color: accent }]}>
+              {onlineCount} в сети
+            </Text>
+          </>
         )}
         <View style={{ flex: 1 }} />
-        <TouchableOpacity onPress={() => setShowSearch(true)} style={{ padding: 8 }}>
-          <Ionicons name="search" size={22} color={colors.honey} />
+        <TouchableOpacity
+          onPress={() => setShowSearch(true)}
+          style={{ padding: 8 }}
+          hitSlop={{ top: 12, bottom: 12, left: 12, right: 12 }}
+        >
+          <Ionicons name="search" size={26} color={accent} />
         </TouchableOpacity>
       </View>
 
@@ -419,9 +458,9 @@ const GroupChatScreen: React.FC = () => {
           onPress={scrollToPinnedMessage}
           activeOpacity={0.7}
         >
-          <Ionicons name="pin" size={18} color={colors.honey} style={styles.pinIcon} />
+          <Ionicons name="pin" size={18} color={accent} style={styles.pinIcon} />
           <View style={styles.pinnedContent}>
-            <Text style={[styles.pinnedLabel, { color: colors.honey }]}>Закреплено</Text>
+            <Text style={[styles.pinnedLabel, { color: accent }]}>Закреплено</Text>
             <Text style={[styles.pinnedText, { color: colors.textMuted }]} numberOfLines={1}>
               {pinnedMessage.type === 'image' ? '🖼 Изображение' : pinnedMessage.content}
             </Text>
@@ -486,7 +525,7 @@ const GroupChatScreen: React.FC = () => {
           style={[
             styles.scrollFab,
             {
-              backgroundColor: colors.honey,
+              backgroundColor: accent,
               opacity: scrollBtnAnim,
               transform: [{ scale: scrollBtnAnim }],
             },
@@ -511,6 +550,7 @@ const GroupChatScreen: React.FC = () => {
         ref={inputRef}
         onSend={handleSend}
         onUploadImage={handleUploadImage}
+        accentColor={accent}
         replyTo={replyTo}
         onCancelReply={() => setReplyTo(null)}
         onTyping={handleTyping}
@@ -547,6 +587,12 @@ const GroupChatScreen: React.FC = () => {
           messageId={reportMessage.id}
         />
       )}
+
+      <ForwardChatPicker
+        visible={!!forwardMessage}
+        onClose={() => setForwardMessage(null)}
+        onSelect={handleForwardToChat}
+      />
     </SafeAreaView>
   );
 };
@@ -561,7 +607,7 @@ const styles = StyleSheet.create({
   retryButton: { paddingHorizontal: 24, paddingVertical: 10, borderRadius: 20 },
   retryText: { color: '#fff', fontWeight: '600' },
   onlineBar: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: 12, paddingVertical: 4, borderBottomWidth: 1 },
-  onlineDot: { width: 6, height: 6, borderRadius: 3, backgroundColor: '#4CAF50', marginRight: 5 },
+  onlineDot: { width: 6, height: 6, borderRadius: 3, marginRight: 5 },
   onlineText: { fontSize: 11, fontWeight: '600' },
   pinnedBar: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: 12, paddingVertical: 8, borderBottomWidth: 1 },
   pinIcon: { marginRight: 5 },

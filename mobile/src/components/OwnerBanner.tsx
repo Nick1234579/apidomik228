@@ -19,6 +19,8 @@ interface OwnerInfo {
 
 const OwnerBanner: React.FC = () => {
   const { colors } = useTheme();
+  // Тестовый оранжевый акцент (как на референсе)
+  const accent = '#F28C00';
   const navigation = useNavigation<NativeStackNavigationProp<RootStackParamList>>();
 
   const { data: owner } = useQuery<OwnerInfo>({
@@ -56,7 +58,7 @@ const OwnerBanner: React.FC = () => {
         <Text style={[styles.title, { color: colors.textMuted }]}>Администратор</Text>
         <Text style={[styles.name, { color: colors.text }]}>{owner.firstName} {owner.lastName}</Text>
       </View>
-      <TouchableOpacity onPress={handleWrite} style={[styles.btn, { backgroundColor: colors.honey }]}>
+      <TouchableOpacity onPress={handleWrite} style={[styles.btn, { backgroundColor: accent }]}>
         <Text style={styles.btnText}>✉️ Написать</Text>
       </TouchableOpacity>
     </View>

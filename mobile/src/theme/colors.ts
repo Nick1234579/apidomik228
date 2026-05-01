@@ -10,8 +10,8 @@ export const lightColors = {
   textMuted: '#6B6B6B',
   error: '#E53935',
   white: '#FFFFFF',
-  ownMessage: '#F5D630',
-  otherMessage: '#FFFFFF',
+  ownMessage: '#FAEFC8',
+  otherMessage: '#FAEFC8',
   textLight: '#9E9E9E',
   success: '#38A169',
 };
@@ -28,8 +28,8 @@ export const darkColors = {
   textMuted: '#999999',
   error: '#EF5350',
   white: '#FFFFFF',
-  ownMessage: '#F5D630',
-  otherMessage: '#2A2A2A',
+  ownMessage: '#F2EAB8',
+  otherMessage: '#F2EAB8',
   textLight: '#666666',
   success: '#4CAF50',
 };

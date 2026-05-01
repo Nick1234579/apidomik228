@@ -1,11 +1,10 @@
-import React, { useState, useRef, useCallback } from 'react';
+import React, { useState, useRef, useCallback, useEffect } from 'react';
 import {
   View,
   SectionList,
   Text,
   TouchableOpacity,
   StyleSheet,
-  RefreshControl,
   TextInput,
   Alert,
   Animated,
@@ -13,6 +12,8 @@ import {
   FlatList,
   ActivityIndicator,
   Platform,
+  KeyboardAvoidingView,
+  InteractionManager,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Swipeable } from 'react-native-gesture-handler';
@@ -29,10 +30,12 @@ import { apiClient } from '../api/client';
 import type { Chat } from '../api/chats';
 import type { User } from '../api/auth';
 import { useAuthStore } from '../stores/authStore';
+import * as Notifications from 'expo-notifications';
 import Avatar from '../components/Avatar';
 import { ChatItemSkeleton } from '../components/SkeletonLoader';
 import { useTheme } from '../theme/useTheme';
 import { getErrorMessage } from '../api/client';
+import { parseForward } from '../utils/forwardMessage';
 import type { MainTabParamList, RootStackParamList } from '../navigation/AppNavigator';
 
 dayjs.locale('ru');
@@ -56,8 +59,13 @@ const ChatsScreen: React.FC<Props> = ({ navigation }) => {
   // При фокусе на вкладке — принудительно обновить счётчики непрочитанных
   useFocusEffect(
     useCallback(() => {
-      qc.invalidateQueries({ queryKey: ['unread'] });
-      qc.invalidateQueries({ queryKey: ['chats'] });
+      // Важно: при возврате жестом (iOS swipe-back) не триггерим
+      // перерисовку списка во время анимации — иначе заметен "прыжок".
+      const task = InteractionManager.runAfterInteractions(() => {
+        qc.invalidateQueries({ queryKey: ['unread'] });
+        qc.invalidateQueries({ queryKey: ['chats'] });
+      });
+      return () => task.cancel();
     }, [qc])
   );
 
@@ -85,10 +93,17 @@ const ChatsScreen: React.FC<Props> = ({ navigation }) => {
   const groupChats = allChats.filter((c) => c.type === 'group');
   const directChats = allChats.filter((c) => c.type === 'direct');
 
+  // Бейдж на иконке приложения = непрочитанные только в личке
+  const dmUnreadTotal = directChats.reduce((sum, c) => sum + (unreadCounts[c.id] ?? 0), 0);
+
+  useEffect(() => {
+    Notifications.setBadgeCountAsync(dmUnreadTotal).catch(() => {});
+  }, [dmUnreadTotal]);
+
   const filterChat = (chat: Chat) => {
     if (!searchText.trim()) return true;
     const q = searchText.toLowerCase();
-    return chat.name.toLowerCase().includes(q);
+    return (chat.name ?? '').toLowerCase().includes(q);
   };
 
   const filteredGroups = groupChats.filter(filterChat);
@@ -149,20 +164,25 @@ const ChatsScreen: React.FC<Props> = ({ navigation }) => {
           : dayjs(lastMsg.createdAt).format('D MMM')
       : '';
 
+    const fwdInfo = lastMsg?.type === 'text' ? parseForward(lastMsg.content ?? '') : null;
     const preview = lastMsg
       ? lastMsg.type === 'image'
         ? lastMsg.content?.includes('sticker') ? '🐝 Стикер' : '🖼 Изображение'
-        : lastMsg.content
+        : fwdInfo
+          ? fwdInfo.originalType === 'image'
+            ? `↩ 🖼 Переслано от ${fwdInfo.from}`
+            : `↩ ${fwdInfo.content}`
+          : lastMsg.content
       : 'Нет сообщений';
 
     const handlePress = () => {
       if (isGroup) {
-        navigation.navigate('GroupCustomChat', { chatId: item.id, groupName: item.name });
+        navigation.navigate('GroupCustomChat', { chatId: item.id, groupName: item.name ?? 'Группа' });
       } else {
         navigation.navigate('DMChat', {
           chatId: item.id,
           userId: other?.id ?? '',
-          userName: item.name,
+          userName: item.name ?? '',
         });
       }
     };
@@ -179,9 +199,18 @@ const ChatsScreen: React.FC<Props> = ({ navigation }) => {
           activeOpacity={0.7}
         >
           {isGroup ? (
-            <View style={[styles.groupIcon, { backgroundColor: colors.honeyLight }]}>
-              <Ionicons name="people" size={28} color={colors.honey} />
-            </View>
+            item.avatarUrl ? (
+              <Avatar
+                uri={item.avatarUrl}
+                firstName={item.name?.charAt(0)}
+                lastName=""
+                size={56}
+              />
+            ) : (
+              <View style={[styles.groupIcon, { backgroundColor: colors.honeyLight }]}>
+                <Ionicons name="people" size={28} color={colors.honey} />
+              </View>
+            )
           ) : (
             <Avatar
               uri={other?.avatarUrl}
@@ -269,9 +298,6 @@ const ChatsScreen: React.FC<Props> = ({ navigation }) => {
             <Text style={[styles.sectionTitle, { color: colors.textMuted }]}>{title}</Text>
           </View>
         )}
-        refreshControl={
-          <RefreshControl refreshing={isRefetching} onRefresh={refetch} tintColor={colors.honey} colors={[colors.honey]} />
-        }
         ListEmptyComponent={
           <View style={[styles.empty, { backgroundColor: colors.bg }]}>
             <Text style={{ fontSize: 48, marginBottom: 12 }}>{searchText ? '🔍' : '💬'}</Text>
@@ -370,7 +396,7 @@ const CreateGroupModal: React.FC<CreateGroupModalProps> = ({ visible, onClose, o
 
   return (
     <Modal visible={visible} animationType="slide" onRequestClose={onClose}>
-      <View style={[styles.modalContainer, { backgroundColor: colors.bg, paddingTop: Platform.OS === 'ios' ? 54 : 36 }]}>
+      <SafeAreaView style={[styles.modalContainer, { backgroundColor: colors.bg }]}>
         <View style={[styles.modalHeader, { borderBottomColor: colors.border }]}>
           <TouchableOpacity onPress={onClose} hitSlop={{ top: 16, bottom: 16, left: 16, right: 16 }} style={{ padding: 8 }}>
             <Text style={{ color: colors.textMuted, fontSize: 17 }}>Отмена</Text>
@@ -401,26 +427,28 @@ const CreateGroupModal: React.FC<CreateGroupModalProps> = ({ visible, onClose, o
           </TouchableOpacity>
         </View>
 
-        <TextInput
-          style={[styles.groupNameInput, { backgroundColor: colors.bgInput, color: colors.text, borderColor: colors.border }]}
-          placeholder="Название группы"
-          placeholderTextColor={colors.textMuted}
-          value={groupName}
-          onChangeText={setGroupName}
-          autoFocus
-        />
+        <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
+          <TextInput
+            style={[styles.groupNameInput, { backgroundColor: colors.bgInput, color: colors.text, borderColor: colors.border }]}
+            placeholder="Название группы"
+            placeholderTextColor={colors.textMuted}
+            value={groupName}
+            onChangeText={setGroupName}
+            autoFocus
+          />
 
-        <Text style={[styles.selectLabel, { color: colors.textMuted }]}>
-          Участники ({selected.size})
-        </Text>
+          <Text style={[styles.selectLabel, { color: colors.textMuted }]}>
+            Участники ({selected.size})
+          </Text>
 
-        <FlatList
-          data={otherUsers}
-          keyExtractor={(item) => item.id}
-          renderItem={renderUser}
-          keyboardShouldPersistTaps="handled"
-        />
-      </View>
+          <FlatList
+            data={otherUsers}
+            keyExtractor={(item) => item.id}
+            renderItem={renderUser}
+            keyboardShouldPersistTaps="handled"
+          />
+        </KeyboardAvoidingView>
+      </SafeAreaView>
     </Modal>
   );
 };

@@ -42,8 +42,11 @@ import MessageInput, { type MessageInputHandle } from '../components/MessageInpu
 import ChatSearchBar from '../components/ChatSearchBar';
 import ImageViewer from '../components/ImageViewer';
 import ReportModal from '../components/ReportModal';
+import ForwardChatPicker from '../components/ForwardChatPicker';
 import { MessageSkeleton } from '../components/SkeletonLoader';
 import { useTheme } from '../theme/useTheme';
+import { encodeForward } from '../utils/forwardMessage';
+import { GROUP_CHAT_ID } from '../config';
 import type { RootStackParamList } from '../navigation/AppNavigator';
 
 dayjs.locale('ru');
@@ -58,9 +61,10 @@ const DMChatScreen: React.FC<Props> = ({ navigation, route }) => {
   const { user } = useAuthStore();
   const { colors } = useTheme();
   const queryClient = useQueryClient();
+  const accent = '#F28C00';
 
   const messages = useChatStore((s) => s.messages[chatId] ?? []);
-  const { setMessages, prependMessages, addMessage, setReadReceipts } = useChatStore();
+  const { setMessages, prependMessages, addMessage, setReadReceipts, updateReactions } = useChatStore();
   const readReceipts = useChatStore((s) => s.readReceipts[chatId] ?? {});
   const typingUsers = useChatStore((s) =>
     s.typingUsers.filter(
@@ -72,6 +76,7 @@ const DMChatScreen: React.FC<Props> = ({ navigation, route }) => {
   const [editingMessage, setEditingMessage] = useState<Message | null>(null);
   const [fullscreenImage, setFullscreenImage] = useState<string | null>(null);
   const [reportMessage, setReportMessage] = useState<Message | null>(null);
+  const [forwardMessage, setForwardMessage] = useState<Message | null>(null);
   const [hasMore, setHasMore] = useState(true);
   const [loadingMore, setLoadingMore] = useState(false);
   const [showScrollBtn, setShowScrollBtn] = useState(false);
@@ -146,12 +151,16 @@ const DMChatScreen: React.FC<Props> = ({ navigation, route }) => {
         </TouchableOpacity>
       ),
       headerRight: () => (
-        <TouchableOpacity onPress={() => setShowSearch(true)} style={{ padding: 10 }}>
-          <Ionicons name="search" size={24} color={colors.honey} />
+        <TouchableOpacity
+          onPress={() => setShowSearch(true)}
+          style={{ width: 44, height: 44, alignItems: 'center', justifyContent: 'center' }}
+          hitSlop={{ top: 12, bottom: 12, left: 12, right: 12 }}
+        >
+          <Ionicons name="search" size={26} color={accent} />
         </TouchableOpacity>
       ),
     });
-  }, [navigation, userName, otherUserId, colors.honey, colors.text]);
+  }, [navigation, userName, otherUserId, accent, colors.text]);
 
   useWebSocket();
 
@@ -290,7 +299,10 @@ const DMChatScreen: React.FC<Props> = ({ navigation, route }) => {
   };
 
   const handleReact = async (messageId: string, emoji: string) => {
-    try { await reactToMessage(messageId, emoji); } catch {}
+    try {
+      const reactions = await reactToMessage(messageId, emoji);
+      updateReactions(messageId, reactions);
+    } catch {}
   };
 
   const handlePin = async (messageId: string) => {
@@ -308,9 +320,33 @@ const DMChatScreen: React.FC<Props> = ({ navigation, route }) => {
   };
 
   const handleForward = (msg: Message) => {
-    const forwarded = `↩ Переслано от ${msg.sender?.firstName ?? ''} ${msg.sender?.lastName ?? ''}:\n${msg.content}`;
-    inputRef.current?.setText(forwarded);
-    setTimeout(() => inputRef.current?.focus(), 100);
+    setForwardMessage(msg);
+  };
+
+  const handleForwardToChat = async (chat: { id: string; type: string; name: string | null; participants: any[] }) => {
+    if (!forwardMessage) return;
+    const senderName = `${forwardMessage.sender?.firstName ?? ''} ${forwardMessage.sender?.lastName ?? ''}`.trim();
+    const fwdContent = encodeForward(
+      senderName,
+      forwardMessage.type === 'image' ? forwardMessage.content : forwardMessage.content,
+      forwardMessage.type === 'image' ? 'image' : 'text',
+    );
+    try {
+      await sendMessage({ chatId: chat.id, content: fwdContent, type: 'text' });
+      setForwardMessage(null);
+      if (chat.id === chatId) {
+        // Already here
+      } else if (chat.id === GROUP_CHAT_ID) {
+        navigation.goBack();
+      } else if (chat.type === 'group') {
+        navigation.replace('GroupCustomChat', { chatId: chat.id, groupName: chat.name ?? 'Группа' });
+      } else {
+        const other = chat.participants.find((p: any) => p.id !== user?.id) ?? chat.participants[0];
+        navigation.replace('DMChat', { chatId: chat.id, userId: other?.id ?? '', userName: chat.name ?? '' });
+      }
+    } catch {
+      Alert.alert('Ошибка', 'Не удалось переслать сообщение');
+    }
   };
 
   const handleLoadMore = async () => {
@@ -411,9 +447,9 @@ const DMChatScreen: React.FC<Props> = ({ navigation, route }) => {
           onPress={scrollToPinnedMessage}
           activeOpacity={0.7}
         >
-          <Ionicons name="pin" size={18} color={colors.honey} style={{ marginRight: 8 }} />
+          <Ionicons name="pin" size={18} color={accent} style={{ marginRight: 8 }} />
           <View style={{ flex: 1 }}>
-            <Text style={[styles.pinnedLabel, { color: colors.honey }]}>Закреплено</Text>
+            <Text style={[styles.pinnedLabel, { color: accent }]}>Закреплено</Text>
             <Text style={[styles.pinnedText, { color: colors.textMuted }]} numberOfLines={1}>
               {pinnedMessage.type === 'image' ? '🖼 Изображение' : pinnedMessage.content}
             </Text>
@@ -466,7 +502,7 @@ const DMChatScreen: React.FC<Props> = ({ navigation, route }) => {
           style={[
             styles.scrollFab,
             {
-              backgroundColor: colors.honey,
+              backgroundColor: accent,
               opacity: scrollBtnAnim,
               transform: [{ scale: scrollBtnAnim }],
             },
@@ -491,6 +527,7 @@ const DMChatScreen: React.FC<Props> = ({ navigation, route }) => {
         ref={inputRef}
         onSend={handleSend}
         onUploadImage={handleUploadImage}
+        accentColor={accent}
         replyTo={replyTo}
         onCancelReply={() => setReplyTo(null)}
         onTyping={handleTyping}
@@ -527,6 +564,12 @@ const DMChatScreen: React.FC<Props> = ({ navigation, route }) => {
           messageId={reportMessage.id}
         />
       )}
+
+      <ForwardChatPicker
+        visible={!!forwardMessage}
+        onClose={() => setForwardMessage(null)}
+        onSelect={handleForwardToChat}
+      />
     </SafeAreaView>
   );
 };

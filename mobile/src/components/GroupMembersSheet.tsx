@@ -3,6 +3,7 @@ import {
   View,
   Text,
   TouchableOpacity,
+  Pressable,
   FlatList,
   StyleSheet,
   Modal,
@@ -10,14 +11,16 @@ import {
   ActivityIndicator,
   TextInput,
 } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Ionicons } from '@expo/vector-icons';
-import { getGroupMembers, removeGroupMember, inviteToGroup, type GroupMember } from '../api/chats';
+import * as ImagePicker from 'expo-image-picker';
+import { getGroupMembers, removeGroupMember, inviteToGroup, uploadGroupAvatar, type GroupMember } from '../api/chats';
 import { getUsers, getOnlineUserIds } from '../api/users';
 import Avatar from './Avatar';
 import { useTheme } from '../theme/useTheme';
 import { useAuthStore } from '../stores/authStore';
+import { compressAvatar } from '../utils/compressImage';
 
 const ROLE_EMOJI: Record<string, string> = {
   owner: '👑',
@@ -30,13 +33,16 @@ interface GroupMembersSheetProps {
   visible: boolean;
   onClose: () => void;
   isMod: boolean;
+  groupAvatarUrl?: string | null;
 }
 
-const GroupMembersSheet: React.FC<GroupMembersSheetProps> = ({ chatId, visible, onClose, isMod }) => {
+const GroupMembersSheet: React.FC<GroupMembersSheetProps> = ({ chatId, visible, onClose, isMod, groupAvatarUrl }) => {
   const { colors } = useTheme();
   const { user } = useAuthStore();
+  const insets = useSafeAreaInsets();
   const qc = useQueryClient();
   const [showInvite, setShowInvite] = useState(false);
+  const [uploadingAvatar, setUploadingAvatar] = useState(false);
   const [selected, setSelected] = useState<string[]>([]);
   const [inviting, setInviting] = useState(false);
   const [search, setSearch] = useState('');
@@ -118,6 +124,28 @@ const GroupMembersSheet: React.FC<GroupMembersSheetProps> = ({ chatId, visible, 
     setInviting(false);
   };
 
+  const handleChangeAvatar = async () => {
+    const result = await ImagePicker.launchImageLibraryAsync({
+      mediaTypes: ['images'],
+      allowsEditing: true,
+      aspect: [1, 1],
+      quality: 0.7,
+    });
+    if (result.canceled || !result.assets?.[0]) return;
+    setUploadingAvatar(true);
+    try {
+      const compressed = await compressAvatar(result.assets[0].uri);
+      await uploadGroupAvatar(chatId, compressed);
+      qc.invalidateQueries({ queryKey: ['chats'] });
+    } catch (e: any) {
+      const serverErr = e?.response?.data?.error;
+      const msg = typeof serverErr === 'string' ? serverErr : serverErr?.message ?? e?.message ?? 'Неизвестная ошибка';
+      console.error('Upload group avatar error:', msg, JSON.stringify(e?.response?.data));
+      Alert.alert('Ошибка', `Не удалось загрузить аватар: ${msg}`);
+    }
+    setUploadingAvatar(false);
+  };
+
   const renderMember = ({ item }: { item: GroupMember }) => {
     const isMe = item.id === user?.id;
     return (
@@ -142,7 +170,7 @@ const GroupMembersSheet: React.FC<GroupMembersSheetProps> = ({ chatId, visible, 
 
   return (
     <Modal visible={visible} animationType="slide" onRequestClose={onClose}>
-      <SafeAreaView style={[styles.container, { backgroundColor: colors.bg }]}>
+      <View style={[styles.container, { backgroundColor: colors.bg, paddingTop: insets.top, paddingBottom: insets.bottom }]}>
         <View style={[styles.header, { borderBottomColor: colors.border }]}>
           <Text style={[styles.headerTitle, { color: colors.text }]}>
             Участники ({members.length})
@@ -151,6 +179,38 @@ const GroupMembersSheet: React.FC<GroupMembersSheetProps> = ({ chatId, visible, 
             <Text style={[styles.closeBtnText, { color: colors.honey }]}>Закрыть</Text>
           </TouchableOpacity>
         </View>
+
+        {isMod && (
+          <Pressable
+            style={({ pressed }) => [
+              styles.avatarChangeBtn,
+              { borderBottomColor: colors.border, opacity: uploadingAvatar ? 0.6 : pressed ? 0.7 : 1 },
+            ]}
+            onPress={handleChangeAvatar}
+            disabled={uploadingAvatar}
+            hitSlop={10}
+            pressRetentionOffset={20}
+            accessibilityRole="button"
+          >
+            {groupAvatarUrl ? (
+              <Avatar uri={groupAvatarUrl} firstName="" lastName="" size={48} />
+            ) : (
+              <View style={[styles.avatarPlaceholder, { backgroundColor: colors.honeyLight }]}>
+                <Ionicons name="camera" size={22} color={colors.honey} />
+              </View>
+            )}
+            <View style={{ flex: 1 }}>
+              <Text style={[styles.avatarChangeBtnText, { color: colors.text }]}>
+                {groupAvatarUrl ? 'Изменить фото группы' : 'Добавить фото группы'}
+              </Text>
+            </View>
+            {uploadingAvatar ? (
+              <ActivityIndicator color={colors.honey} size="small" />
+            ) : (
+              <Ionicons name="chevron-forward" size={20} color={colors.textMuted} />
+            )}
+          </Pressable>
+        )}
 
         {isMod && (
           <TouchableOpacity
@@ -179,11 +239,11 @@ const GroupMembersSheet: React.FC<GroupMembersSheetProps> = ({ chatId, visible, 
             contentContainerStyle={styles.list}
           />
         )}
-      </SafeAreaView>
+      </View>
 
       {/* Invite Modal */}
       <Modal visible={showInvite} animationType="slide" onRequestClose={() => setShowInvite(false)}>
-        <SafeAreaView style={[styles.container, { backgroundColor: colors.bg }]}>
+        <View style={[styles.container, { backgroundColor: colors.bg, paddingTop: insets.top, paddingBottom: insets.bottom }]}>
           <View style={[styles.header, { borderBottomColor: colors.border }]}>
             <Text style={[styles.headerTitle, { color: colors.text }]}>Добавить участников</Text>
             <TouchableOpacity onPress={() => { setShowInvite(false); setSelected([]); setSearch(''); }} style={styles.closeBtn}>
@@ -254,7 +314,7 @@ const GroupMembersSheet: React.FC<GroupMembersSheetProps> = ({ chatId, visible, 
               </TouchableOpacity>
             </View>
           )}
-        </SafeAreaView>
+        </View>
       </Modal>
     </Modal>
   );
@@ -287,6 +347,25 @@ const styles = StyleSheet.create({
   memberName: { fontSize: 15, fontWeight: '500' },
   meTag: { fontSize: 11, fontWeight: '600', marginTop: 1 },
   removeBtn: { padding: 4 },
+  avatarChangeBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    paddingHorizontal: 16,
+    paddingVertical: 12,
+    borderBottomWidth: StyleSheet.hairlineWidth,
+    gap: 12,
+  },
+  avatarChangeBtnText: {
+    fontSize: 15,
+    fontWeight: '500',
+  },
+  avatarPlaceholder: {
+    width: 48,
+    height: 48,
+    borderRadius: 24,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
   addBtn: {
     flexDirection: 'row',
     alignItems: 'center',

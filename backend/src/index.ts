@@ -31,7 +31,7 @@ import {
   handleGetReactions,
 } from "@/routes/messages";
 import { handlePushSubscribe, handlePushUnsubscribe } from "@/routes/push";
-import { handleCreateGroup, handleInviteToGroup, handleGetGroupMembers, handleRemoveGroupMember, handleDeleteGroup, handleLeaveChat } from "@/routes/chats";
+import { handleCreateGroup, handleInviteToGroup, handleGetGroupMembers, handleRemoveGroupMember, handleDeleteGroup, handleLeaveChat, handleUploadGroupAvatar } from "@/routes/chats";
 import {
   handleGetUsers,
   handleGetUser,
@@ -98,6 +98,14 @@ async function router(req: Request): Promise<Response> {
 }
 
 async function dispatch(req: Request, path: string, method: string): Promise<Response> {
+  // Simple API health (used by mobile NetworkStatus)
+  if (path === "/api/health") {
+    if (method === "HEAD") return new Response(null, { status: 200 });
+    if (method === "GET") return new Response(JSON.stringify({ ok: true, ts: new Date().toISOString() }), {
+      headers: { "Content-Type": "application/json" },
+    });
+  }
+
   // Auth
   if (path === "/api/auth/register" && method === "POST") return handleAuthRegister(req);
   if (path === "/api/auth/login" && method === "POST") return handleAuthLogin(req);
@@ -120,7 +128,7 @@ async function dispatch(req: Request, path: string, method: string): Promise<Res
   if (path === "/api/messages/search" && method === "GET") return handleSearchMessages(req);
 
   // Messages /:id
-  const msgMatch = path.match(/^\/api\/messages\/([0-9a-f-]{36})$/);
+  const msgMatch = path.match(/^\/api\/messages\/([0-9a-fA-F-]{36})$/);
   if (msgMatch?.[1]) {
     if (method === "DELETE") return handleDeleteMessage(req, msgMatch[1]);
     if (method === "PATCH") return handleEditMessage(req, msgMatch[1]);
@@ -132,14 +140,14 @@ async function dispatch(req: Request, path: string, method: string): Promise<Res
   }
 
   // Messages /:id/pin и /unpin
-  const pinMatch = path.match(/^\/api\/messages\/([0-9a-f-]{36})\/(pin|unpin)$/);
+  const pinMatch = path.match(/^\/api\/messages\/([0-9a-fA-F-]{36})\/(pin|unpin)$/);
   if (pinMatch?.[1] && method === "POST") {
     if (pinMatch[2] === "pin") return handlePinMessage(req, pinMatch[1]);
     if (pinMatch[2] === "unpin") return handleUnpinMessage(req, pinMatch[1]);
   }
 
   // Messages /:id/react и /:id/reactions
-  const reactMatch = path.match(/^\/api\/messages\/([0-9a-f-]{36})\/(react|reactions)$/);
+  const reactMatch = path.match(/^\/api\/messages\/([0-9a-fA-F-]{36})\/(react|reactions)$/);
   if (reactMatch?.[1]) {
     if (reactMatch[2] === "react" && method === "POST") return handleReactMessage(req, reactMatch[1]);
     if (reactMatch[2] === "reactions" && method === "GET") return handleGetReactions(req, reactMatch[1]);
@@ -150,25 +158,29 @@ async function dispatch(req: Request, path: string, method: string): Promise<Res
   if (path === "/api/chats" && method === "POST") return handleCreateGroup(req);
 
   // Chats /:id — удалить группу
-  const chatIdMatch = path.match(/^\/api\/chats\/([0-9a-f-]{36})$/);
+  const chatIdMatch = path.match(/^\/api\/chats\/([0-9a-fA-F-]{36})$/);
   if (chatIdMatch?.[1] && method === "DELETE") return handleDeleteGroup(req, chatIdMatch[1]);
 
   // Chats /:id/leave — покинуть/скрыть чат
-  const leaveMatch = path.match(/^\/api\/chats\/([0-9a-f-]{36})\/leave$/);
+  const leaveMatch = path.match(/^\/api\/chats\/([0-9a-fA-F-]{36})\/leave$/);
   if (leaveMatch?.[1] && method === "DELETE") return handleLeaveChat(req, leaveMatch[1]);
 
   // Chats /:id/members
-  const membersMatch = path.match(/^\/api\/chats\/([0-9a-f-]{36})\/members$/);
+  const membersMatch = path.match(/^\/api\/chats\/([0-9a-fA-F-]{36})\/members$/);
   if (membersMatch?.[1] && method === "GET") return handleGetGroupMembers(req, membersMatch[1]);
 
   // Chats /:id/members/:userId — удалить участника
-  const removeMemberMatch = path.match(/^\/api\/chats\/([0-9a-f-]{36})\/members\/([0-9a-f-]{36})$/);
+  const removeMemberMatch = path.match(/^\/api\/chats\/([0-9a-fA-F-]{36})\/members\/([0-9a-fA-F-]{36})$/);
   if (removeMemberMatch?.[1] && removeMemberMatch?.[2] && method === "DELETE")
     return handleRemoveGroupMember(req, removeMemberMatch[1], removeMemberMatch[2]);
 
   // Chats /:id/invite
-  const inviteMatch = path.match(/^\/api\/chats\/([0-9a-f-]{36})\/invite$/);
+  const inviteMatch = path.match(/^\/api\/chats\/([0-9a-fA-F-]{36})\/invite$/);
   if (inviteMatch?.[1] && method === "POST") return handleInviteToGroup(req, inviteMatch[1]);
+
+  // Chats /:id/avatar
+  const chatAvatarMatch = path.match(/^\/api\/chats\/([0-9a-fA-F\\-]+)\/avatar$/);
+  if (chatAvatarMatch?.[1] && method === "POST") return handleUploadGroupAvatar(req, chatAvatarMatch[1]);
 
   // Users
   if (path === "/api/users/owner" && method === "GET") return handleGetOwner(req);
@@ -182,21 +194,21 @@ async function dispatch(req: Request, path: string, method: string): Promise<Res
   if (path === "/api/admin/monthly" && method === "GET") return handleGetMonthlyStats(req);
 
   // Users /:id
-  const userMatch = path.match(/^\/api\/users\/([0-9a-f-]{36})$/);
+  const userMatch = path.match(/^\/api\/users\/([0-9a-fA-F-]{36})$/);
   if (userMatch?.[1] && method === "GET") return handleGetUser(req, userMatch[1]);
 
   // Blocked users
   if (path === "/api/users/blocked" && method === "GET") return handleGetBlockedUsers(req);
 
   // Block/unblock user
-  const blockMatch = path.match(/^\/api\/users\/([0-9a-f-]{36})\/block$/);
+  const blockMatch = path.match(/^\/api\/users\/([0-9a-fA-F-]{36})\/block$/);
   if (blockMatch?.[1]) {
     if (method === "POST") return handleBlockUser(req, blockMatch[1]);
     if (method === "DELETE") return handleUnblockUser(req, blockMatch[1]);
   }
 
   // Direct chat
-  const directMatch = path.match(/^\/api\/users\/direct\/([0-9a-f-]{36})$/);
+  const directMatch = path.match(/^\/api\/users\/direct\/([0-9a-fA-F-]{36})$/);
   if (directMatch?.[1] && method === "GET") return handleGetOrCreateDirect(req, directMatch[1]);
 
   // Reports
@@ -249,6 +261,7 @@ async function dispatch(req: Request, path: string, method: string): Promise<Res
     });
   }
 
+  console.log(`⚠️ 404 — ${method} ${path}`);
   return err("Маршрут не найден", 404);
 }
 

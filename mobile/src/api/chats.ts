@@ -6,6 +6,7 @@ export interface Chat {
   id: string;
   type: 'direct' | 'group';
   name: string | null;
+  avatarUrl: string | null;
   lastMessage: Message | null;
   unreadCount: number;
   participants: User[];
@@ -36,6 +37,7 @@ export async function getChats(): Promise<Chat[]> {
     name: r.kind === 'group'
       ? (r.groupName ?? 'Группа')
       : `${r.firstName ?? ''} ${r.lastName ?? ''}`.trim() || 'Чат',
+    avatarUrl: r.avatarUrl ?? null,
     createdAt: r.lastAt ?? new Date().toISOString(),
     unreadCount: 0,
     lastMessage: r.lastMessage
@@ -117,4 +119,22 @@ export async function removeGroupMember(chatId: string, userId: string): Promise
 
 export async function inviteToGroup(chatId: string, userIds: string[]): Promise<void> {
   await apiClient.post(`/api/chats/${chatId}/invite`, { userIds });
+}
+
+export async function uploadGroupAvatar(chatId: string, uri: string): Promise<string> {
+  const formData = new FormData();
+  const filename = uri.split('/').pop() ?? 'avatar.jpg';
+  const ext = filename.split('.').pop()?.toLowerCase() ?? 'jpg';
+  const mimeType = ext === 'png' ? 'image/png' : 'image/jpeg';
+  formData.append('file', {
+    uri,
+    name: filename,
+    type: mimeType,
+  } as unknown as Blob);
+  const res = await apiClient.post<{ ok: boolean; data: { avatarUrl: string } }>(
+    `/api/chats/${chatId}/avatar`,
+    formData,
+    { headers: { 'Content-Type': 'multipart/form-data' } }
+  );
+  return res.data.data.avatarUrl;
 }

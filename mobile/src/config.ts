@@ -24,11 +24,11 @@
 // ====================================================
 
 // ← ИЗМЕНИТЕ ЭТО НА IP ВАШЕГО КОМПЬЮТЕРА (см. инструкцию выше)
-const LOCAL_IP = '192.168.31.126';
+const LOCAL_IP = '192.168.0.13';
 const LOCAL_PORT = 3000;
 
 // Установите true для использования продакшн сервера (VDS/VPS)
-const USE_PRODUCTION = true;
+const USE_PRODUCTION = false;
 
 // ← Замените на ваш реальный домен/IP продакшн-сервера
 const PRODUCTION_URL = 'https://api-domik72.ru';
@@ -58,7 +58,7 @@ export const COLORS = {
   textLight: '#9E9E9E',
   error: '#E53E3E',
   success: '#38A169',
-  ownMessage: '#F5D630',
-  otherMessage: '#FFFFFF',
+  ownMessage: '#FAEFC8',
+  otherMessage: '#FAEFC8',
   inputBackground: '#FFF8E1',
 };

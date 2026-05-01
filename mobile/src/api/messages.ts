@@ -243,8 +243,12 @@ export async function editMessage(id: string, content: string): Promise<Message>
   return res.data.data;
 }
 
-export async function reactToMessage(messageId: string, emoji: string): Promise<void> {
-  await apiClient.post(`/api/messages/${messageId}/react`, { emoji });
+export async function reactToMessage(messageId: string, emoji: string): Promise<MessageReaction[]> {
+  const res = await apiClient.post<{ ok: boolean; data: MessageReaction[] }>(
+    `/api/messages/${messageId}/react`,
+    { emoji }
+  );
+  return res.data.data ?? [];
 }
 
 export async function uploadImageFromBlob(blob: Blob, filename: string): Promise<string> {

@@ -40,7 +40,7 @@ const UserCard: React.FC<UserCardProps> = ({ user, onPress, rightElement, isOnli
         <Text style={[styles.name, { color: colors.text }]}>
           {user.firstName} {user.lastName}
         </Text>
-        <Text style={[styles.role, { color: colors.honey }]}>
+        <Text style={[styles.role, { color: colors.text }]}>
           {roleLabels[user.role] ?? '🐝 Участник'}
         </Text>
         {user.bio ? (

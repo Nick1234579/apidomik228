@@ -91,7 +91,7 @@ const ChatSearchBar: React.FC<ChatSearchBarProps> = ({ chatId, visible, onClose,
             returnKeyType="search"
           />
           <TouchableOpacity onPress={() => { onClose(); setQuery(''); }} style={styles.closeBtn}>
-            <Text style={[styles.closeBtnText, { color: colors.honey }]}>Закрыть</Text>
+            <Text style={[styles.closeBtnText, { color: '#F28C00' }]}>Закрыть</Text>
           </TouchableOpacity>
         </View>
 

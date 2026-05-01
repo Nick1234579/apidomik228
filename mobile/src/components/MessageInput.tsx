@@ -27,6 +27,7 @@ export interface MessageInputHandle {
 interface MessageInputProps {
   onSend: (content: string, type?: 'text' | 'image') => Promise<void>;
   onUploadImage: (uri: string) => Promise<string>;
+  accentColor?: string;
   replyTo?: Message | null;
   onCancelReply?: () => void;
   onTyping?: () => void;
@@ -39,6 +40,7 @@ const MessageInput = forwardRef<MessageInputHandle, MessageInputProps>(
     {
       onSend,
       onUploadImage,
+      accentColor,
       replyTo,
       onCancelReply,
       onTyping,
@@ -165,15 +167,16 @@ const MessageInput = forwardRef<MessageInputHandle, MessageInputProps>(
 
     const canSend = text.trim().length > 0 && !sending;
     const isDisabled = uploading || sending;
+    const accent = accentColor ?? colors.honey;
 
     return (
       <View style={[styles.wrapper, { backgroundColor: colors.bg }]}>
         {/* Режим редактирования */}
         {editingMessage && (
-          <View style={[styles.editBar, { backgroundColor: colors.honeyLight, borderLeftColor: colors.honey }]}>
-            <Ionicons name="pencil" size={14} color={colors.honey} style={styles.editIcon} />
+          <View style={[styles.editBar, { backgroundColor: colors.honeyLight, borderLeftColor: accent }]}>
+            <Ionicons name="pencil" size={14} color={accent} style={styles.editIcon} />
             <View style={styles.editInfo}>
-              <Text style={[styles.editTitle, { color: colors.honey }]}>Редактирование</Text>
+              <Text style={[styles.editTitle, { color: accent }]}>Редактирование</Text>
               <Text style={[styles.editPreview, { color: colors.textMuted }]} numberOfLines={1}>
                 {editingMessage.content}
               </Text>
@@ -187,9 +190,9 @@ const MessageInput = forwardRef<MessageInputHandle, MessageInputProps>(
         {/* Режим ответа */}
         {!editingMessage && replyTo && (
           <View style={[styles.replyBar, { backgroundColor: colors.honeyLight }]}>
-            <View style={[styles.replyLine, { backgroundColor: colors.honey }]} />
+            <View style={[styles.replyLine, { backgroundColor: accent }]} />
             <View style={styles.replyInfo}>
-              <Text style={[styles.replyTitle, { color: colors.honey }]}>
+              <Text style={[styles.replyTitle, { color: accent }]}>
                 Ответ: {replyTo.sender?.firstName} {replyTo.sender?.lastName}
               </Text>
               <Text style={[styles.replyPreview, { color: colors.textMuted }]} numberOfLines={1}>
@@ -231,7 +234,7 @@ const MessageInput = forwardRef<MessageInputHandle, MessageInputProps>(
             <Ionicons
               name={showAttachMenu ? 'close' : 'attach'}
               size={24}
-              color={showAttachMenu ? colors.honey : colors.textMuted}
+              color={showAttachMenu ? accent : colors.textMuted}
               style={showAttachMenu ? undefined : { transform: [{ rotate: '-45deg' }] }}
             />
           </TouchableOpacity>
@@ -281,14 +284,14 @@ const MessageInput = forwardRef<MessageInputHandle, MessageInputProps>(
 
           {/* Кнопка отправки — всегда справа */}
           {(uploading || sending) ? (
-            <View style={[styles.sendButton, { backgroundColor: colors.honey }]}>
+            <View style={[styles.sendButton, { backgroundColor: accent }]}>
               <ActivityIndicator color="#fff" size="small" />
             </View>
           ) : (
             <TouchableOpacity
               style={[
                 styles.sendButton,
-                { backgroundColor: canSend ? colors.honey : colors.border },
+                { backgroundColor: accent, opacity: canSend ? 1 : 0.45 },
               ]}
               onPress={handleSend}
               disabled={!canSend}

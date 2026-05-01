@@ -7,7 +7,6 @@ import {
   ActivityIndicator,
   TouchableOpacity,
   Alert,
-  Modal,
   Platform,
   KeyboardAvoidingView,
   Animated,
@@ -19,7 +18,6 @@ import { useQuery, useQueryClient, useMutation } from '@tanstack/react-query';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import type { RouteProp } from '@react-navigation/native';
 import { Ionicons } from '@expo/vector-icons';
-import { Image } from 'expo-image';
 import dayjs from 'dayjs';
 import 'dayjs/locale/ru';
 import {
@@ -43,8 +41,13 @@ import MessageInput, { type MessageInputHandle } from '../components/MessageInpu
 import ChatSearchBar from '../components/ChatSearchBar';
 import GroupMembersSheet from '../components/GroupMembersSheet';
 import ReportModal from '../components/ReportModal';
+import ForwardChatPicker from '../components/ForwardChatPicker';
+import ImageViewer from '../components/ImageViewer';
 import { MessageSkeleton } from '../components/SkeletonLoader';
 import { useTheme } from '../theme/useTheme';
+import { encodeForward } from '../utils/forwardMessage';
+import { GROUP_CHAT_ID } from '../config';
+import { getChats } from '../api/chats';
 import type { RootStackParamList } from '../navigation/AppNavigator';
 
 dayjs.locale('ru');
@@ -60,8 +63,12 @@ const GroupCustomChatScreen: React.FC<Props> = ({ navigation, route }) => {
   const { colors } = useTheme();
   const queryClient = useQueryClient();
 
+  // Получаем avatarUrl группы из кеша чатов
+  const { data: chatsData } = useQuery({ queryKey: ['chats'], queryFn: getChats, staleTime: 30000 });
+  const groupAvatarUrl = useMemo(() => chatsData?.find((c) => c.id === chatId)?.avatarUrl ?? null, [chatsData, chatId]);
+
   const messages = useChatStore((s) => s.messages[chatId] ?? []);
-  const { setMessages, prependMessages, addMessage } = useChatStore();
+  const { setMessages, prependMessages, addMessage, updateReactions } = useChatStore();
   const typingUsers = useChatStore((s) =>
     s.typingUsers.filter(
       (t) => t.chatId === chatId && t.userId !== user?.id && t.expiresAt > Date.now()
@@ -72,6 +79,7 @@ const GroupCustomChatScreen: React.FC<Props> = ({ navigation, route }) => {
   const [editingMessage, setEditingMessage] = useState<Message | null>(null);
   const [fullscreenImage, setFullscreenImage] = useState<string | null>(null);
   const [reportMessage, setReportMessage] = useState<Message | null>(null);
+  const [forwardMessage, setForwardMessage] = useState<Message | null>(null);
   const [hasMore, setHasMore] = useState(true);
   const [loadingMore, setLoadingMore] = useState(false);
   const [showScrollBtn, setShowScrollBtn] = useState(false);
@@ -142,8 +150,19 @@ const GroupCustomChatScreen: React.FC<Props> = ({ navigation, route }) => {
           <TouchableOpacity onPress={() => setShowMembers(true)} style={{ padding: 4 }}>
             <Ionicons name="people" size={24} color={colors.honey} />
           </TouchableOpacity>
-          <TouchableOpacity onPress={() => setShowSearch(true)} style={{ padding: 10 }}>
-            <Ionicons name="search" size={24} color={colors.honey} />
+          <TouchableOpacity
+            onPress={() => setShowSearch(true)}
+            style={{
+              width: 40,
+              height: 40,
+              borderRadius: 20,
+              alignItems: 'center',
+              justifyContent: 'center',
+              backgroundColor: colors.honeyLight,
+            }}
+            hitSlop={{ top: 12, bottom: 12, left: 12, right: 12 }}
+          >
+            <Ionicons name="search" size={26} color={colors.honey} style={{ marginLeft: 0 }} />
           </TouchableOpacity>
         </View>
       ),
@@ -264,7 +283,10 @@ const GroupCustomChatScreen: React.FC<Props> = ({ navigation, route }) => {
   };
 
   const handleReact = async (messageId: string, emoji: string) => {
-    try { await reactToMessage(messageId, emoji); } catch {}
+    try {
+      const reactions = await reactToMessage(messageId, emoji);
+      updateReactions(messageId, reactions);
+    } catch {}
   };
 
   const handlePin = async (messageId: string) => {
@@ -282,9 +304,33 @@ const GroupCustomChatScreen: React.FC<Props> = ({ navigation, route }) => {
   };
 
   const handleForward = (msg: Message) => {
-    const forwarded = `↩ Переслано от ${msg.sender?.firstName ?? ''} ${msg.sender?.lastName ?? ''}:\n${msg.content}`;
-    inputRef.current?.setText(forwarded);
-    setTimeout(() => inputRef.current?.focus(), 100);
+    setForwardMessage(msg);
+  };
+
+  const handleForwardToChat = async (chat: { id: string; type: string; name: string | null; participants: any[] }) => {
+    if (!forwardMessage) return;
+    const senderName = `${forwardMessage.sender?.firstName ?? ''} ${forwardMessage.sender?.lastName ?? ''}`.trim();
+    const fwdContent = encodeForward(
+      senderName,
+      forwardMessage.type === 'image' ? forwardMessage.content : forwardMessage.content,
+      forwardMessage.type === 'image' ? 'image' : 'text',
+    );
+    try {
+      await sendMessage({ chatId: chat.id, content: fwdContent, type: 'text' });
+      setForwardMessage(null);
+      if (chat.id === chatId) {
+        // Already here
+      } else if (chat.id === GROUP_CHAT_ID) {
+        navigation.goBack();
+      } else if (chat.type === 'group') {
+        navigation.replace('GroupCustomChat', { chatId: chat.id, groupName: chat.name ?? 'Группа' });
+      } else {
+        const other = chat.participants.find((p: any) => p.id !== user?.id) ?? chat.participants[0];
+        navigation.replace('DMChat', { chatId: chat.id, userId: other?.id ?? '', userName: chat.name ?? '' });
+      }
+    } catch {
+      Alert.alert('Ошибка', 'Не удалось переслать сообщение');
+    }
   };
 
   const handleLoadMore = async () => {
@@ -449,14 +495,7 @@ const GroupCustomChatScreen: React.FC<Props> = ({ navigation, route }) => {
         />
       </KeyboardAvoidingView>
 
-      <Modal visible={!!fullscreenImage} transparent onRequestClose={() => setFullscreenImage(null)}>
-        <View style={styles.imageModal}>
-          <TouchableOpacity style={styles.imageModalClose} onPress={() => setFullscreenImage(null)}>
-            <Ionicons name="close" size={28} color="#fff" />
-          </TouchableOpacity>
-          {fullscreenImage && <Image source={{ uri: fullscreenImage }} cachePolicy="disk" style={styles.fullscreenImage} contentFit="contain" />}
-        </View>
-      </Modal>
+      <ImageViewer uri={fullscreenImage} onClose={() => setFullscreenImage(null)} />
 
       <ChatSearchBar
         chatId={chatId}
@@ -470,6 +509,7 @@ const GroupCustomChatScreen: React.FC<Props> = ({ navigation, route }) => {
         visible={showMembers}
         onClose={() => setShowMembers(false)}
         isMod={isMod}
+        groupAvatarUrl={groupAvatarUrl}
       />
 
       {jumpLoading && (
@@ -490,6 +530,12 @@ const GroupCustomChatScreen: React.FC<Props> = ({ navigation, route }) => {
           messageId={reportMessage.id}
         />
       )}
+
+      <ForwardChatPicker
+        visible={!!forwardMessage}
+        onClose={() => setForwardMessage(null)}
+        onSelect={handleForwardToChat}
+      />
     </SafeAreaView>
   );
 };
@@ -509,9 +555,6 @@ const styles = StyleSheet.create({
   typingIndicator: { paddingHorizontal: 12, paddingVertical: 4, borderTopWidth: 1 },
   dateSeparator: { alignItems: 'center', marginVertical: 6 },
   dateSeparatorText: { fontSize: 12, paddingHorizontal: 10, paddingVertical: 3, borderRadius: 10, overflow: 'hidden' },
-  imageModal: { flex: 1, backgroundColor: 'rgba(0,0,0,0.95)', justifyContent: 'center', alignItems: 'center' },
-  imageModalClose: { position: 'absolute', top: 50, right: 16, zIndex: 10, padding: 8 },
-  fullscreenImage: { width: '100%', height: '80%' },
   pinnedBar: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: 12, paddingVertical: 8, borderBottomWidth: 1 },
   scrollFab: { position: 'absolute', bottom: 16, right: 16, width: 44, height: 44, borderRadius: 22, elevation: 4, shadowColor: '#000', shadowOffset: { width: 0, height: 2 }, shadowOpacity: 0.25, shadowRadius: 4 },
   scrollFabInner: { width: 44, height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center' },

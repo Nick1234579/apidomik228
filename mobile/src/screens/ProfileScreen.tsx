@@ -235,7 +235,7 @@ const ProfileScreen: React.FC = () => {
                 style={[styles.input, styles.bioInput, { backgroundColor: colors.bgInput, color: colors.text, borderColor: colors.border }]}
                 value={bio}
                 onChangeText={setBio}
-                placeholder="Расскажите о себе и вашей пасеке..."
+                placeholder="Расскажите о себе..."
                 placeholderTextColor={colors.textMuted}
                 multiline
                 numberOfLines={3}
