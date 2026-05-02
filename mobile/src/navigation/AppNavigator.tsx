@@ -18,6 +18,7 @@ import { apiClient } from '../api/client';
 import { getChats } from '../api/chats';
 import { useTheme } from '../theme/useTheme';
 import { useWebSocket } from '../hooks/useWebSocket';
+import { COLORS } from '../config';
 
 // Root stack types (modal screens on top of tabs)
 export type RootStackParamList = {
@@ -26,13 +27,34 @@ export type RootStackParamList = {
     chatId: string;
     userId: string;
     userName: string;
+    openSearch?: boolean;
+    instantOpen?: boolean;
+    forwardPayload?: {
+      content: string;
+      comment?: string;
+      nonce: string;
+    };
+    /** Из списка чатов — чтобы шапка с аватаром была сразу, до getUserById */
+    peerAvatarUrl?: string | null;
+    peerFirstName?: string;
+    peerLastName?: string;
   };
   GroupCustomChat: {
     chatId: string;
     groupName: string;
+    openSearch?: boolean;
+    instantOpen?: boolean;
+    forwardPayload?: {
+      content: string;
+      comment?: string;
+      nonce: string;
+    };
+    groupAvatarUrl?: string | null;
   };
   UserProfile: {
     userId: string;
+    chatId?: string;
+    chatType?: 'group' | 'direct';
   };
   Admin: undefined;
   Legal: undefined;
@@ -139,7 +161,7 @@ const MainTabs: React.FC = () => {
   return (
     <Tab.Navigator
       screenOptions={{
-        tabBarActiveTintColor: colors.honey,
+        tabBarActiveTintColor: COLORS.primary,
         tabBarInactiveTintColor: colors.textMuted,
         tabBarStyle: {
           backgroundColor: colors.bg,
@@ -187,12 +209,12 @@ const MainTabs: React.FC = () => {
           ),
           headerTitleAlign: 'left',
           headerTitleContainerStyle: { left: 0, right: 0 },
-          tabBarLabel: 'Чат',
+          tabBarLabel: 'Группа',
           tabBarIcon: ({ focused }) => (
             <TabBarIcon
               name={focused ? 'chatbubbles' : 'chatbubbles-outline'}
               focused={focused}
-              activeColor={colors.honey}
+              activeColor={COLORS.primary}
               inactiveColor={colors.textMuted}
             />
           ),
@@ -208,7 +230,7 @@ const MainTabs: React.FC = () => {
             <TabBarIcon
               name={focused ? 'people' : 'people-outline'}
               focused={focused}
-              activeColor={colors.honey}
+              activeColor={COLORS.primary}
               inactiveColor={colors.textMuted}
             />
           ),
@@ -221,12 +243,17 @@ const MainTabs: React.FC = () => {
           title: 'Сообщения',
           tabBarLabel: 'Личка',
           tabBarBadge: dmUnread > 0 ? (dmUnread > 99 ? '99+' : dmUnread) : undefined,
-          tabBarBadgeStyle: { backgroundColor: colors.honey, color: '#fff', fontSize: 11, fontWeight: '700' },
+          tabBarBadgeStyle: {
+            backgroundColor: COLORS.primary,
+            color: '#fff',
+            fontSize: 11,
+            fontWeight: '700',
+          },
           tabBarIcon: ({ focused }) => (
             <TabBarIcon
               name={focused ? 'mail' : 'mail-outline'}
               focused={focused}
-              activeColor={colors.honey}
+              activeColor={COLORS.primary}
               inactiveColor={colors.textMuted}
             />
           ),
@@ -242,7 +269,7 @@ const MainTabs: React.FC = () => {
             <TabBarIcon
               name={focused ? 'person' : 'person-outline'}
               focused={focused}
-              activeColor={colors.honey}
+              activeColor={COLORS.primary}
               inactiveColor={colors.textMuted}
             />
           ),
@@ -261,6 +288,7 @@ const AppNavigator: React.FC = () => {
         headerStyle: { backgroundColor: colors.bg },
         headerTintColor: colors.honey,
         headerTitleStyle: { fontWeight: '700', color: colors.text },
+        headerBackTitle: 'Назад',
         headerShadowVisible: false,
         contentStyle: { backgroundColor: colors.bgPanel },
       }}
@@ -268,28 +296,30 @@ const AppNavigator: React.FC = () => {
       <RootStack.Screen
         name="MainTabs"
         component={MainTabs}
-        options={{ headerShown: false }}
+        options={{ headerShown: false, headerBackTitle: 'Назад' }}
       />
       <RootStack.Screen
         name="DMChat"
         component={DMChatScreen}
+        getId={({ params }) => params.chatId}
         options={({ route }) => ({
-          title: route.params.userName,
+          headerTitle: '',
+          headerBackTitle: 'Назад',
           gestureEnabled: true,
           fullScreenGestureEnabled: true,
-          animation: 'slide_from_right',
-          headerBackTitle: '',
+          animation: route.params?.instantOpen ? 'none' : 'slide_from_right',
         })}
       />
       <RootStack.Screen
         name="GroupCustomChat"
         component={GroupCustomChatScreen}
+        getId={({ params }) => params.chatId}
         options={({ route }) => ({
-          title: route.params.groupName,
+          headerTitle: '',
+          headerBackTitle: 'Назад',
           gestureEnabled: true,
           fullScreenGestureEnabled: true,
-          animation: 'slide_from_right',
-          headerBackTitle: '',
+          animation: route.params?.instantOpen ? 'none' : 'slide_from_right',
         })}
       />
       <RootStack.Screen
@@ -300,7 +330,7 @@ const AppNavigator: React.FC = () => {
           gestureEnabled: true,
           fullScreenGestureEnabled: true,
           animation: 'slide_from_right',
-          headerBackTitle: '',
+          headerBackTitle: 'Назад',
         }}
       />
       <RootStack.Screen

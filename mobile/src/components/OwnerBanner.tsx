@@ -41,6 +41,9 @@ const OwnerBanner: React.FC = () => {
         chatId,
         userId: owner.id,
         userName: `${owner.firstName} ${owner.lastName}`,
+        peerAvatarUrl: owner.avatarUrl ?? null,
+        peerFirstName: owner.firstName,
+        peerLastName: owner.lastName,
       });
     } catch {}
   };

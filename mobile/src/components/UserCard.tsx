@@ -68,12 +68,12 @@ const styles = StyleSheet.create({
   },
   name: {
     fontSize: 17,
-    fontWeight: '600',
+    fontWeight: '700',
   },
   role: {
     fontSize: 14,
     marginTop: 2,
-    fontWeight: '500',
+    fontWeight: '400',
   },
   bio: {
     fontSize: 14,

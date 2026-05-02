@@ -34,9 +34,10 @@ interface GroupMembersSheetProps {
   onClose: () => void;
   isMod: boolean;
   groupAvatarUrl?: string | null;
+  onSearchPress?: () => void;
 }
 
-const GroupMembersSheet: React.FC<GroupMembersSheetProps> = ({ chatId, visible, onClose, isMod, groupAvatarUrl }) => {
+const GroupMembersSheet: React.FC<GroupMembersSheetProps> = ({ chatId, visible, onClose, isMod, groupAvatarUrl, onSearchPress }) => {
   const { colors } = useTheme();
   const { user } = useAuthStore();
   const insets = useSafeAreaInsets();
@@ -179,6 +180,27 @@ const GroupMembersSheet: React.FC<GroupMembersSheetProps> = ({ chatId, visible, 
             <Text style={[styles.closeBtnText, { color: colors.honey }]}>Закрыть</Text>
           </TouchableOpacity>
         </View>
+
+        {onSearchPress && (
+          <TouchableOpacity
+            style={[styles.avatarChangeBtn, { borderBottomColor: colors.border }]}
+            onPress={() => {
+              onClose();
+              setTimeout(() => onSearchPress(), 250);
+            }}
+            activeOpacity={0.7}
+          >
+            <View style={[styles.avatarPlaceholder, { backgroundColor: colors.honeyLight }]}>
+              <Ionicons name="search" size={22} color={colors.honey} />
+            </View>
+            <View style={{ flex: 1 }}>
+              <Text style={[styles.avatarChangeBtnText, { color: colors.text }]}>
+                Поиск по сообщениям
+              </Text>
+            </View>
+            <Ionicons name="chevron-forward" size={20} color={colors.textMuted} />
+          </TouchableOpacity>
+        )}
 
         {isMod && (
           <Pressable

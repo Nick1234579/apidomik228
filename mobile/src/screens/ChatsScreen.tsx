@@ -24,7 +24,7 @@ import { useFocusEffect, type CompositeNavigationProp } from '@react-navigation/
 import type { BottomTabNavigationProp } from '@react-navigation/bottom-tabs';
 import dayjs from 'dayjs';
 import 'dayjs/locale/ru';
-import { getChats, leaveChat, deleteGroup, createGroup } from '../api/chats';
+import { getChats, leaveChat, deleteGroup, createGroup, dmScreenParamsFromChat, groupCustomScreenParamsFromChat } from '../api/chats';
 import { getUsers } from '../api/users';
 import { apiClient } from '../api/client';
 import type { Chat } from '../api/chats';
@@ -37,6 +37,7 @@ import { useTheme } from '../theme/useTheme';
 import { getErrorMessage } from '../api/client';
 import { parseForward } from '../utils/forwardMessage';
 import type { MainTabParamList, RootStackParamList } from '../navigation/AppNavigator';
+import { COLORS } from '../config';
 
 dayjs.locale('ru');
 
@@ -167,7 +168,12 @@ const ChatsScreen: React.FC<Props> = ({ navigation }) => {
     const fwdInfo = lastMsg?.type === 'text' ? parseForward(lastMsg.content ?? '') : null;
     const preview = lastMsg
       ? lastMsg.type === 'image'
-        ? lastMsg.content?.includes('sticker') ? '🐝 Стикер' : '🖼 Изображение'
+        ? lastMsg.content?.includes('sticker')
+          ? '🐝 Стикер'
+          : (() => {
+              const cap = (lastMsg.content ?? '').split('⁣cap⁣')[1];
+              return cap ? `🖼 ${cap}` : '🖼 Изображение';
+            })()
         : fwdInfo
           ? fwdInfo.originalType === 'image'
             ? `↩ 🖼 Переслано от ${fwdInfo.from}`
@@ -177,13 +183,9 @@ const ChatsScreen: React.FC<Props> = ({ navigation }) => {
 
     const handlePress = () => {
       if (isGroup) {
-        navigation.navigate('GroupCustomChat', { chatId: item.id, groupName: item.name ?? 'Группа' });
+        navigation.navigate('GroupCustomChat', groupCustomScreenParamsFromChat(item));
       } else {
-        navigation.navigate('DMChat', {
-          chatId: item.id,
-          userId: other?.id ?? '',
-          userName: item.name ?? '',
-        });
+        navigation.navigate('DMChat', dmScreenParamsFromChat(item, user?.id));
       }
     };
 
@@ -225,9 +227,9 @@ const ChatsScreen: React.FC<Props> = ({ navigation }) => {
                 {item.name}
               </Text>
               <View style={styles.chatHeaderRight}>
-                <Text style={[styles.chatTime, { color: unread > 0 ? colors.honey : colors.textMuted }]}>{timeStr}</Text>
+                <Text style={[styles.chatTime, { color: unread > 0 ? COLORS.primary : colors.textMuted }]}>{timeStr}</Text>
                 {unread > 0 && (
-                  <View style={[styles.unreadBadge, { backgroundColor: colors.honey }]}>
+                  <View style={[styles.unreadBadge, { backgroundColor: COLORS.primary }]}>
                     <Text style={styles.unreadBadgeText}>{unread > 99 ? '99+' : unread}</Text>
                   </View>
                 )}
@@ -284,7 +286,7 @@ const ChatsScreen: React.FC<Props> = ({ navigation }) => {
             </TouchableOpacity>
           )}
         </View>
-        <TouchableOpacity onPress={() => setShowNewGroup(true)} style={[styles.addBtn, { backgroundColor: colors.honey }]}>
+        <TouchableOpacity onPress={() => setShowNewGroup(true)} style={[styles.addBtn, { backgroundColor: '#F28C00' }]}>
           <Ionicons name="add" size={24} color="#fff" />
         </TouchableOpacity>
       </View>
@@ -293,6 +295,7 @@ const ChatsScreen: React.FC<Props> = ({ navigation }) => {
         sections={sections}
         keyExtractor={(item) => item.id}
         renderItem={renderChat}
+        contentContainerStyle={{ flexGrow: 1 }}
         renderSectionHeader={({ section: { title } }) => (
           <View style={[styles.sectionHeader, { backgroundColor: colors.bgPanel }]}>
             <Text style={[styles.sectionTitle, { color: colors.textMuted }]}>{title}</Text>

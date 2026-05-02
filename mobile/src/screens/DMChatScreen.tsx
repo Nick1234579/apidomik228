@@ -17,6 +17,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import type { RouteProp } from '@react-navigation/native';
+import { useHeaderHeight } from '@react-navigation/elements';
 import { Ionicons } from '@expo/vector-icons';
 import dayjs from 'dayjs';
 import 'dayjs/locale/ru';
@@ -37,17 +38,20 @@ import type { Message } from '../api/messages';
 import { useAuthStore } from '../stores/authStore';
 import { useChatStore } from '../stores/chatStore';
 import { useWebSocket, sendWsMessage } from '../hooks/useWebSocket';
+import { getUserById, getOnlineUserIds } from '../api/users';
 import MessageBubble from '../components/MessageBubble';
 import MessageInput, { type MessageInputHandle } from '../components/MessageInput';
 import ChatSearchBar from '../components/ChatSearchBar';
 import ImageViewer from '../components/ImageViewer';
 import ReportModal from '../components/ReportModal';
 import ForwardChatPicker from '../components/ForwardChatPicker';
+import Avatar from '../components/Avatar';
 import { MessageSkeleton } from '../components/SkeletonLoader';
 import { useTheme } from '../theme/useTheme';
 import { encodeForward } from '../utils/forwardMessage';
 import { GROUP_CHAT_ID } from '../config';
 import type { RootStackParamList } from '../navigation/AppNavigator';
+import { dmScreenParamsFromChat, groupCustomScreenParamsFromChat } from '../api/chats';
 
 dayjs.locale('ru');
 
@@ -57,11 +61,33 @@ type Props = {
 };
 
 const DMChatScreen: React.FC<Props> = ({ navigation, route }) => {
-  const { chatId, userId: otherUserId, userName } = route.params;
+  const {
+    chatId,
+    userId: otherUserId,
+    userName,
+    peerAvatarUrl,
+    peerFirstName,
+    peerLastName,
+  } = route.params;
   const { user } = useAuthStore();
   const { colors } = useTheme();
   const queryClient = useQueryClient();
   const accent = '#F28C00';
+  const headerHeight = useHeaderHeight();
+
+  // Данные для header — аватар и онлайн-статус собеседника
+  const { data: otherUser } = useQuery({
+    queryKey: ['user', otherUserId],
+    queryFn: () => getUserById(otherUserId),
+    staleTime: 60_000,
+    enabled: !!otherUserId,
+  });
+  const { data: onlineIds } = useQuery({
+    queryKey: ['onlineUsers'],
+    queryFn: getOnlineUserIds,
+    refetchInterval: 30_000,
+  });
+  const isOtherOnline = useMemo(() => new Set(onlineIds ?? []).has(otherUserId), [onlineIds, otherUserId]);
 
   const messages = useChatStore((s) => s.messages[chatId] ?? []);
   const { setMessages, prependMessages, addMessage, setReadReceipts, updateReactions } = useChatStore();
@@ -88,6 +114,7 @@ const DMChatScreen: React.FC<Props> = ({ navigation, route }) => {
   const inputRef = useRef<MessageInputHandle>(null);
   const flatListRef = useRef<FlatList>(null);
   const scrollBtnAnim = useRef(new Animated.Value(0)).current;
+  const lastHandledForwardNonceRef = useRef<string | null>(null);
 
   const displayMessages = useMemo(() => [...messages].reverse(), [messages]);
 
@@ -140,29 +167,73 @@ const DMChatScreen: React.FC<Props> = ({ navigation, route }) => {
     setJumpLoading(false);
   }, [chatId, displayMessages, hasMore, prependMessages]);
 
+  // Открыть поиск при возврате с экрана профиля с флагом openSearch
+  useEffect(() => {
+    if ((route.params as any)?.openSearch) {
+      setShowSearch(true);
+      navigation.setParams({ openSearch: undefined } as any);
+    }
+  }, [route.params, navigation]);
+
   useEffect(() => {
     navigation.setOptions({
       headerTitle: () => (
         <TouchableOpacity
           activeOpacity={0.7}
-          onPress={() => otherUserId && navigation.navigate('UserProfile', { userId: otherUserId })}
+          onPress={() => otherUserId && navigation.navigate('UserProfile', { userId: otherUserId, chatId, chatType: 'direct' })}
+          style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}
         >
-          <Text style={{ fontSize: 17, fontWeight: '600', color: colors.text }}>{userName}</Text>
+          <View style={{ alignItems: 'center' }}>
+            <Text style={{ fontSize: 16, fontWeight: '700', color: colors.text }} numberOfLines={1}>
+              {userName}
+            </Text>
+            <Text style={{ fontSize: 12, color: isOtherOnline ? '#4CAF50' : colors.textMuted }}>
+              {isOtherOnline ? 'в сети' : 'был(а) недавно'}
+            </Text>
+          </View>
         </TouchableOpacity>
       ),
       headerRight: () => (
         <TouchableOpacity
-          onPress={() => setShowSearch(true)}
-          style={{ width: 44, height: 44, alignItems: 'center', justifyContent: 'center' }}
+          activeOpacity={0.7}
+          onPress={() => otherUserId && navigation.navigate('UserProfile', { userId: otherUserId, chatId, chatType: 'direct' })}
           hitSlop={{ top: 12, bottom: 12, left: 12, right: 12 }}
         >
-          <Ionicons name="search" size={26} color={accent} />
+          <Avatar
+            uri={otherUser?.avatarUrl ?? peerAvatarUrl ?? undefined}
+            firstName={otherUser?.firstName ?? peerFirstName ?? userName.split(' ')[0]}
+            lastName={otherUser?.lastName ?? peerLastName ?? userName.split(' ')[1]}
+            size={36}
+            isOnline={isOtherOnline}
+          />
         </TouchableOpacity>
       ),
     });
-  }, [navigation, userName, otherUserId, accent, colors.text]);
+  }, [navigation, userName, otherUserId, otherUser, isOtherOnline, colors, chatId, peerAvatarUrl, peerFirstName, peerLastName]);
 
   useWebSocket();
+
+  useEffect(() => {
+    const payload = route.params?.forwardPayload;
+    if (!payload?.nonce || payload.nonce === lastHandledForwardNonceRef.current) return;
+    lastHandledForwardNonceRef.current = payload.nonce;
+
+    navigation.setParams({ forwardPayload: undefined, instantOpen: undefined } as any);
+
+    (async () => {
+      try {
+        const m1 = await sendMessage({ chatId, content: payload.content, type: 'text' });
+        if (m1?.id) addMessage(m1);
+        if (payload.comment) {
+          const m2 = await sendMessage({ chatId, content: payload.comment, type: 'text' });
+          if (m2?.id) addMessage(m2);
+        }
+        queryClient.invalidateQueries({ queryKey: ['chats'] });
+      } catch {
+        Alert.alert('Ошибка', 'Не удалось переслать сообщение');
+      }
+    })();
+  }, [route.params?.forwardPayload, chatId, addMessage, navigation, queryClient]);
 
   const { isLoading, error } = useQuery({
     queryKey: ['messages', chatId, 'initial'],
@@ -243,7 +314,13 @@ const DMChatScreen: React.FC<Props> = ({ navigation, route }) => {
       if (newMsg?.id) addMessage(newMsg);
       setReplyTo(null);
       queryClient.invalidateQueries({ queryKey: ['chats'] });
-      setTimeout(() => flatListRef.current?.scrollToOffset({ offset: 0, animated: true }), 100);
+      if (newMsg?.type === 'image') {
+        requestAnimationFrame(() =>
+          flatListRef.current?.scrollToOffset({ offset: 0, animated: false }),
+        );
+      } else {
+        setTimeout(() => flatListRef.current?.scrollToOffset({ offset: 0, animated: true }), 100);
+      }
     },
     onError: () => {
       Alert.alert('Ошибка', 'Не удалось отправить сообщение');
@@ -323,7 +400,7 @@ const DMChatScreen: React.FC<Props> = ({ navigation, route }) => {
     setForwardMessage(msg);
   };
 
-  const handleForwardToChat = async (chat: { id: string; type: string; name: string | null; participants: any[] }) => {
+  const handleForwardToChat = async (chat: { id: string; type: string; name: string | null; participants: any[] }, comment?: string) => {
     if (!forwardMessage) return;
     const senderName = `${forwardMessage.sender?.firstName ?? ''} ${forwardMessage.sender?.lastName ?? ''}`.trim();
     const fwdContent = encodeForward(
@@ -331,18 +408,71 @@ const DMChatScreen: React.FC<Props> = ({ navigation, route }) => {
       forwardMessage.type === 'image' ? forwardMessage.content : forwardMessage.content,
       forwardMessage.type === 'image' ? 'image' : 'text',
     );
+    const sendForward = async () => {
+      const m1 = await sendMessage({ chatId: chat.id, content: fwdContent, type: 'text' });
+      if (m1?.id) addMessage(m1);
+      if (comment) {
+        const m2 = await sendMessage({ chatId: chat.id, content: comment, type: 'text' });
+        if (m2?.id) addMessage(m2);
+      }
+    };
     try {
-      await sendMessage({ chatId: chat.id, content: fwdContent, type: 'text' });
-      setForwardMessage(null);
-      if (chat.id === chatId) {
-        // Already here
-      } else if (chat.id === GROUP_CHAT_ID) {
-        navigation.goBack();
-      } else if (chat.type === 'group') {
-        navigation.replace('GroupCustomChat', { chatId: chat.id, groupName: chat.name ?? 'Группа' });
-      } else {
-        const other = chat.participants.find((p: any) => p.id !== user?.id) ?? chat.participants[0];
-        navigation.replace('DMChat', { chatId: chat.id, userId: other?.id ?? '', userName: chat.name ?? '' });
+      const isCurrentChat = chat.id === chatId;
+
+      // Для другого чата: только навигация. Пересылку выполняет уже целевой экран.
+      if (!isCurrentChat) {
+        setForwardMessage(null);
+        const payload = { content: fwdContent, comment: comment?.trim() || undefined, nonce: `${Date.now()}-${Math.random()}` };
+        if (chat.id === GROUP_CHAT_ID) {
+          navigation.reset({
+            index: 0,
+            routes: [{ name: 'MainTabs' as never, params: { screen: 'GroupChat' } as never }],
+          });
+          void sendForward().catch(() => {
+            Alert.alert('Ошибка', 'Не удалось переслать сообщение');
+          });
+        } else if (chat.type === 'group') {
+          navigation.reset({
+            index: 1,
+            routes: [
+              { name: 'MainTabs' as never },
+              {
+                name: 'GroupCustomChat' as never,
+                params: {
+                  ...groupCustomScreenParamsFromChat(chat),
+                  instantOpen: true,
+                  forwardPayload: payload,
+                } as never,
+              },
+            ],
+          });
+        } else {
+          navigation.reset({
+            index: 1,
+            routes: [
+              { name: 'MainTabs' as never },
+              {
+                name: 'DMChat' as never,
+                params: {
+                  ...dmScreenParamsFromChat(chat, user?.id),
+                  instantOpen: true,
+                  forwardPayload: payload,
+                } as never,
+              },
+            ],
+          });
+        }
+        return;
+      }
+
+      await sendForward();
+
+      // Если выбран этот же чат — закрываем picker и прижимаем к низу списка.
+      if (isCurrentChat) {
+        setForwardMessage(null);
+        requestAnimationFrame(() =>
+          flatListRef.current?.scrollToOffset({ offset: 0, animated: false }),
+        );
       }
     } catch {
       Alert.alert('Ошибка', 'Не удалось переслать сообщение');
@@ -401,7 +531,7 @@ const DMChatScreen: React.FC<Props> = ({ navigation, route }) => {
           onForward={handleForward}
           onPin={handlePin}
           onReport={setReportMessage}
-          onAvatarPress={(uid) => navigation.navigate('UserProfile', { userId: uid })}
+          onAvatarPress={(uid) => navigation.navigate('UserProfile', { userId: uid, chatId, chatType: 'direct' })}
         />
         {showDate && (
           <View style={styles.dateSeparator}>
@@ -414,7 +544,7 @@ const DMChatScreen: React.FC<Props> = ({ navigation, route }) => {
     );
   };
 
-  if (isLoading) {
+  if (isLoading && messages.length === 0) {
     return (
       <View style={[styles.skeletonContainer, { backgroundColor: colors.bg }]}>
         {[false, true, false, false, true].map((isOwn, i) => (
@@ -424,7 +554,7 @@ const DMChatScreen: React.FC<Props> = ({ navigation, route }) => {
     );
   }
 
-  if (error) {
+  if (error && messages.length === 0) {
     return (
       <View style={[styles.center, { backgroundColor: colors.bg }]}>
         <Text style={[styles.errorText, { color: colors.error }]}>Ошибка загрузки чата</Text>
@@ -436,8 +566,8 @@ const DMChatScreen: React.FC<Props> = ({ navigation, route }) => {
     <SafeAreaView style={[styles.container, { backgroundColor: colors.bg }]} edges={['bottom']}>
       <KeyboardAvoidingView
         style={{ flex: 1 }}
-        behavior="padding"
-        keyboardVerticalOffset={Platform.OS === 'ios' ? 90 : 100}
+        behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+        keyboardVerticalOffset={Platform.OS === 'ios' ? headerHeight : 0}
       >
 
       {/* Pinned message */}
@@ -569,6 +699,7 @@ const DMChatScreen: React.FC<Props> = ({ navigation, route }) => {
         visible={!!forwardMessage}
         onClose={() => setForwardMessage(null)}
         onSelect={handleForwardToChat}
+        forwardMessage={forwardMessage}
       />
     </SafeAreaView>
   );

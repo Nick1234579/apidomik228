@@ -138,3 +138,28 @@ export async function uploadGroupAvatar(chatId: string, uri: string): Promise<st
   );
   return res.data.data.avatarUrl;
 }
+
+/** Параметры для экрана «DMChat» из строки списка чатов — шапка с аватаром сразу, до getUserById */
+export function dmScreenParamsFromChat(chat: Chat, currentUserId: string | undefined) {
+  const peer = chat.participants.find((p) => p.id !== currentUserId) ?? chat.participants[0];
+  const userName =
+    (chat.name && chat.name.trim()) ||
+    [peer?.firstName, peer?.lastName].filter(Boolean).join(' ').trim() ||
+    'Чат';
+  return {
+    chatId: chat.id,
+    userId: peer?.id ?? '',
+    userName,
+    peerAvatarUrl: peer?.avatarUrl ?? chat.avatarUrl ?? null,
+    peerFirstName: peer?.firstName,
+    peerLastName: peer?.lastName,
+  };
+}
+
+export function groupCustomScreenParamsFromChat(chat: Chat) {
+  return {
+    chatId: chat.id,
+    groupName: chat.name ?? 'Группа',
+    groupAvatarUrl: chat.avatarUrl ?? null,
+  };
+}

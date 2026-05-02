@@ -1,6 +1,6 @@
 export const lightColors = {
-  honey: '#F5D630',
-  honeyDark: '#E0BF1A',
+  honey: '#F28C00',
+  honeyDark: '#CC7500',
   honeyLight: '#FFFBE8',
   bg: '#F5F0E1',
   bgPanel: '#F0EBD8',
@@ -17,8 +17,8 @@ export const lightColors = {
 };
 
 export const darkColors = {
-  honey: '#F5D630',
-  honeyDark: '#E0BF1A',
+  honey: '#F28C00',
+  honeyDark: '#CC7500',
   honeyLight: '#302C14',
   bg: '#141414',
   bgPanel: '#1E1E1E',

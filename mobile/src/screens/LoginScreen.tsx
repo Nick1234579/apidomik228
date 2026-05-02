@@ -17,10 +17,11 @@ import { useAuthStore } from '../stores/authStore';
 import { getErrorMessage } from '../api/client';
 import type { AuthStackParamList } from '../navigation/AuthNavigator';
 
-const NAVY = '#1a237e';
+const NAVY = '#2E2A24';
+const ACCENT = '#F28C00';
 const CREAM_BG = '#fffcef';
 const INPUT_BG = '#fff6c8';
-const NAVY_LIGHT = 'rgba(26, 35, 126, 0.45)';
+const NAVY_LIGHT = 'rgba(46, 42, 36, 0.45)';
 
 type Props = {
   navigation: NativeStackNavigationProp<AuthStackParamList, 'Login'>;
@@ -69,7 +70,7 @@ const LoginScreen: React.FC<Props> = ({ navigation }) => {
             <Image
               source={require('../../assets/login-hero.png')}
               style={styles.heroImg}
-              resizeMode="contain"
+              resizeMode="cover"
             />
           </View>
           <Text style={styles.logoTitle}>Мессенджер Сообщества</Text>
@@ -124,8 +125,7 @@ const LoginScreen: React.FC<Props> = ({ navigation }) => {
             disabled={loading}
           >
             <Text style={styles.linkText}>
-              Нет аккаунта?{' '}
-              <Text style={styles.linkBold}>Зарегистрироваться</Text>
+              Нет аккаунта? <Text style={styles.linkBold}>Зарегистрироваться</Text>
             </Text>
           </TouchableOpacity>
 
@@ -167,14 +167,15 @@ const styles = StyleSheet.create({
     marginBottom: 14,
     shadowColor: '#000',
     shadowOffset: { width: 0, height: 4 },
-    shadowOpacity: 0.1,
-    shadowRadius: 16,
-    elevation: 4,
-    backgroundColor: '#fff',
+    shadowOpacity: 0.12,
+    shadowRadius: 18,
+    elevation: 6,
+    backgroundColor: CREAM_BG,
   },
   heroImg: {
     width: '100%',
     height: '100%',
+    transform: [{ scale: 1.08 }],
   },
   logoTitle: {
     fontSize: 22,
@@ -211,19 +212,19 @@ const styles = StyleSheet.create({
     color: NAVY,
   },
   button: {
-    backgroundColor: NAVY,
+    backgroundColor: ACCENT,
     borderRadius: 12,
     paddingVertical: 15,
     alignItems: 'center',
     marginTop: 24,
-    shadowColor: NAVY,
+    shadowColor: ACCENT,
     shadowOffset: { width: 0, height: 4 },
     shadowOpacity: 0.35,
     shadowRadius: 14,
     elevation: 6,
   },
   buttonDisabled: {
-    backgroundColor: '#9fa8da',
+    backgroundColor: '#F5B266',
   },
   buttonText: {
     color: '#fff',
@@ -237,11 +238,11 @@ const styles = StyleSheet.create({
   },
   linkText: {
     fontSize: 14,
-    color: NAVY,
+    color: ACCENT,
   },
   linkBold: {
     fontWeight: '700',
-    color: NAVY,
+    color: ACCENT,
   },
 });
 

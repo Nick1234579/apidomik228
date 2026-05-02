@@ -10,13 +10,14 @@ import {
   Keyboard,
   Platform,
 } from 'react-native';
+import { Image } from 'expo-image';
 import { Ionicons } from '@expo/vector-icons';
 import * as ImagePicker from 'expo-image-picker';
 import { useTheme } from '../theme/useTheme';
 import type { Message } from '../api/messages';
-import StickerPicker from './StickerPicker';
 import EmojiPicker from './EmojiPicker';
 import { compressImage } from '../utils/compressImage';
+import { encodeImageWithCaption } from '../utils/imageCaption';
 
 export interface MessageInputHandle {
   setText: (text: string) => void;
@@ -53,9 +54,9 @@ const MessageInput = forwardRef<MessageInputHandle, MessageInputProps>(
     const [text, setText] = useState('');
     const [sending, setSending] = useState(false);
     const [uploading, setUploading] = useState(false);
-    const [stickerPickerVisible, setStickerPickerVisible] = useState(false);
     const [emojiPickerVisible, setEmojiPickerVisible] = useState(false);
     const [showAttachMenu, setShowAttachMenu] = useState(false);
+    const [pendingImage, setPendingImage] = useState<string | null>(null); // URI выбранной фотки до отправки
     const inputRef = useRef<TextInput>(null);
 
     useImperativeHandle(ref, () => ({
@@ -72,6 +73,26 @@ const MessageInput = forwardRef<MessageInputHandle, MessageInputProps>(
 
     const handleSend = async () => {
       const trimmed = text.trim();
+
+      // Отправка фото с подписью (одним сообщением — caption внутри баббла, как в ТГ)
+      if (pendingImage) {
+        if (sending || uploading) return;
+        setUploading(true);
+        try {
+          const compressed = await compressImage(pendingImage);
+          const url = await onUploadImage(compressed);
+          const encoded = encodeImageWithCaption(url, trimmed);
+          await onSend(encoded, 'image');
+          setText('');
+          setPendingImage(null);
+        } catch {
+          Alert.alert('Ошибка', 'Не удалось загрузить изображение');
+        } finally {
+          setUploading(false);
+        }
+        return;
+      }
+
       if (!trimmed || sending) return;
 
       setSending(true);
@@ -100,17 +121,9 @@ const MessageInput = forwardRef<MessageInputHandle, MessageInputProps>(
       });
 
       if (result.canceled || !result.assets[0]) return;
-
-      setUploading(true);
-      try {
-        const compressed = await compressImage(result.assets[0].uri);
-        const url = await onUploadImage(compressed);
-        await onSend(url, 'image');
-      } catch {
-        Alert.alert('Ошибка', 'Не удалось загрузить изображение');
-      } finally {
-        setUploading(false);
-      }
+      setPendingImage(result.assets[0].uri);
+      // Сразу даём возможность ввести подпись
+      setTimeout(() => inputRef.current?.focus(), 100);
     };
 
     const handleCamera = async () => {
@@ -127,21 +140,8 @@ const MessageInput = forwardRef<MessageInputHandle, MessageInputProps>(
       });
 
       if (result.canceled || !result.assets[0]) return;
-
-      setUploading(true);
-      try {
-        const compressed = await compressImage(result.assets[0].uri);
-        const url = await onUploadImage(compressed);
-        await onSend(url, 'image');
-      } catch {
-        Alert.alert('Ошибка', 'Не удалось загрузить фото');
-      } finally {
-        setUploading(false);
-      }
-    };
-
-    const handleStickerSend = async (imageUrl: string) => {
-      await onSend(imageUrl, 'image');
+      setPendingImage(result.assets[0].uri);
+      setTimeout(() => inputRef.current?.focus(), 100);
     };
 
     const handleTextChange = (val: string) => {
@@ -156,16 +156,7 @@ const MessageInput = forwardRef<MessageInputHandle, MessageInputProps>(
       setShowAttachMenu(!showAttachMenu);
     };
 
-    const handleEmojiStickerPress = () => {
-      Keyboard.dismiss();
-      if (editingMessage) {
-        setEmojiPickerVisible(true);
-      } else {
-        setStickerPickerVisible(true);
-      }
-    };
-
-    const canSend = text.trim().length > 0 && !sending;
+    const canSend = (text.trim().length > 0 || pendingImage !== null) && !sending && !uploading;
     const isDisabled = uploading || sending;
     const accent = accentColor ?? colors.honey;
 
@@ -196,10 +187,39 @@ const MessageInput = forwardRef<MessageInputHandle, MessageInputProps>(
                 Ответ: {replyTo.sender?.firstName} {replyTo.sender?.lastName}
               </Text>
               <Text style={[styles.replyPreview, { color: colors.textMuted }]} numberOfLines={1}>
-                {replyTo.type === 'image' ? 'Изображение' : replyTo.content}
+                {replyTo.type === 'image'
+                  ? (() => {
+                      const cap = replyTo.content.split('⁣cap⁣')[1];
+                      return cap ? `🖼 ${cap}` : 'Изображение';
+                    })()
+                  : replyTo.content}
               </Text>
             </View>
             <TouchableOpacity onPress={onCancelReply} style={styles.replyClose}>
+              <Ionicons name="close" size={18} color={colors.textMuted} />
+            </TouchableOpacity>
+          </View>
+        )}
+
+        {/* Превью выбранной фотографии (до отправки) */}
+        {pendingImage && (
+          <View style={[styles.imagePreviewBar, { backgroundColor: colors.honeyLight }]}>
+            <Image
+              source={{ uri: pendingImage }}
+              style={styles.imagePreviewThumb}
+              cachePolicy="memory"
+            />
+            <View style={styles.imagePreviewInfo}>
+              <Text style={[styles.imagePreviewTitle, { color: accent }]}>Фото</Text>
+              <Text style={[styles.imagePreviewHint, { color: colors.textMuted }]} numberOfLines={1}>
+                Добавьте подпись или нажмите отправить
+              </Text>
+            </View>
+            <TouchableOpacity
+              onPress={() => setPendingImage(null)}
+              style={styles.replyClose}
+              disabled={isDisabled}
+            >
               <Ionicons name="close" size={18} color={colors.textMuted} />
             </TouchableOpacity>
           </View>
@@ -244,7 +264,7 @@ const MessageInput = forwardRef<MessageInputHandle, MessageInputProps>(
             <TextInput
               ref={inputRef}
               style={[styles.input, { color: colors.text }]}
-              placeholder={editingMessage ? 'Редактировать...' : 'Сообщение'}
+              placeholder={editingMessage ? 'Редактировать...' : pendingImage ? 'Подпись (необязательно)' : 'Сообщение'}
               placeholderTextColor={colors.textMuted}
               value={text}
               onChangeText={handleTextChange}
@@ -258,16 +278,6 @@ const MessageInput = forwardRef<MessageInputHandle, MessageInputProps>(
             {/* Стикеры + эмодзи внутри поля справа */}
             {!editingMessage && (
               <>
-                <TouchableOpacity
-                  onPress={() => {
-                    Keyboard.dismiss();
-                    setStickerPickerVisible(true);
-                  }}
-                  style={styles.inlineButton}
-                  disabled={isDisabled}
-                >
-                  <Text style={{ fontSize: 22 }}>🐝</Text>
-                </TouchableOpacity>
                 <TouchableOpacity
                   onPress={() => {
                     Keyboard.dismiss();
@@ -304,13 +314,6 @@ const MessageInput = forwardRef<MessageInputHandle, MessageInputProps>(
             </TouchableOpacity>
           )}
         </View>
-
-        {/* Пикер стикеров */}
-        <StickerPicker
-          visible={stickerPickerVisible}
-          onClose={() => setStickerPickerVisible(false)}
-          onStickerSend={handleStickerSend}
-        />
 
         {/* Пикер эмодзи */}
         <EmojiPicker
@@ -378,6 +381,30 @@ const styles = StyleSheet.create({
   },
   replyClose: {
     padding: 4,
+  },
+  imagePreviewBar: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    paddingHorizontal: 12,
+    paddingVertical: 8,
+    gap: 10,
+  },
+  imagePreviewThumb: {
+    width: 44,
+    height: 44,
+    borderRadius: 8,
+    backgroundColor: '#00000010',
+  },
+  imagePreviewInfo: {
+    flex: 1,
+  },
+  imagePreviewTitle: {
+    fontSize: 12,
+    fontWeight: '700',
+  },
+  imagePreviewHint: {
+    fontSize: 12,
+    marginTop: 1,
   },
   attachMenu: {
     flexDirection: 'row',

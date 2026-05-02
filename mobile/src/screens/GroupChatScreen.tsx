@@ -50,6 +50,7 @@ import { MessageSkeleton } from '../components/SkeletonLoader';
 import { useTheme } from '../theme/useTheme';
 import { encodeForward } from '../utils/forwardMessage';
 import { GROUP_CHAT_ID } from '../config';
+import { dmScreenParamsFromChat, groupCustomScreenParamsFromChat } from '../api/chats';
 
 dayjs.locale('ru');
 
@@ -224,7 +225,13 @@ const GroupChatScreen: React.FC = () => {
     onSuccess: (newMsg) => {
       if (newMsg?.id) addMessage(newMsg);
       setReplyTo(null);
-      setTimeout(() => flatListRef.current?.scrollToOffset({ offset: 0, animated: true }), 100);
+      if (newMsg?.type === 'image') {
+        requestAnimationFrame(() =>
+          flatListRef.current?.scrollToOffset({ offset: 0, animated: false }),
+        );
+      } else {
+        setTimeout(() => flatListRef.current?.scrollToOffset({ offset: 0, animated: true }), 100);
+      }
     },
     onError: () => {
       Alert.alert('Ошибка', 'Не удалось отправить сообщение');
@@ -305,7 +312,7 @@ const GroupChatScreen: React.FC = () => {
     setForwardMessage(msg);
   };
 
-  const handleForwardToChat = async (chat: { id: string; type: string; name: string | null; participants: any[] }) => {
+  const handleForwardToChat = async (chat: { id: string; type: string; name: string | null; participants: any[] }, comment?: string) => {
     if (!forwardMessage) return;
     const senderName = `${forwardMessage.sender?.firstName ?? ''} ${forwardMessage.sender?.lastName ?? ''}`.trim();
     const fwdContent = encodeForward(
@@ -313,17 +320,62 @@ const GroupChatScreen: React.FC = () => {
       forwardMessage.type === 'image' ? forwardMessage.content : forwardMessage.content,
       forwardMessage.type === 'image' ? 'image' : 'text',
     );
+    const sendForward = async () => {
+      const m1 = await sendMessage({ chatId: chat.id, content: fwdContent, type: 'text' });
+      if (m1?.id) addMessage(m1);
+      if (comment) {
+        const m2 = await sendMessage({ chatId: chat.id, content: comment, type: 'text' });
+        if (m2?.id) addMessage(m2);
+      }
+    };
     try {
-      await sendMessage({ chatId: chat.id, content: fwdContent, type: 'text' });
-      setForwardMessage(null);
-      // Navigate to the target chat
-      if (chat.id === GROUP_CHAT_ID) {
-        // Already here
-      } else if (chat.type === 'group') {
-        navigation.navigate('GroupCustomChat', { chatId: chat.id, groupName: chat.name ?? 'Группа' });
-      } else {
-        const other = chat.participants.find((p: any) => p.id !== user?.id) ?? chat.participants[0];
-        navigation.navigate('DMChat', { chatId: chat.id, userId: other?.id ?? '', userName: chat.name ?? '' });
+      const isCurrentChat = chat.id === GROUP_CHAT_ID;
+
+      if (!isCurrentChat) {
+        // Закрываем modal сразу, иначе она может перекрывать новый экран.
+        setForwardMessage(null);
+        const payload = { content: fwdContent, comment: comment?.trim() || undefined, nonce: `${Date.now()}-${Math.random()}` };
+        if (chat.type === 'group') {
+          navigation.reset({
+            index: 1,
+            routes: [
+              { name: 'MainTabs' as never },
+              {
+                name: 'GroupCustomChat' as never,
+                params: {
+                  ...groupCustomScreenParamsFromChat(chat),
+                  instantOpen: true,
+                  forwardPayload: payload,
+                } as never,
+              },
+            ],
+          });
+        } else {
+          navigation.reset({
+            index: 1,
+            routes: [
+              { name: 'MainTabs' as never },
+              {
+                name: 'DMChat' as never,
+                params: {
+                  ...dmScreenParamsFromChat(chat, user?.id),
+                  instantOpen: true,
+                  forwardPayload: payload,
+                } as never,
+              },
+            ],
+          });
+        }
+        return;
+      }
+
+      await sendForward();
+
+      if (isCurrentChat) {
+        setForwardMessage(null);
+        requestAnimationFrame(() =>
+          flatListRef.current?.scrollToOffset({ offset: 0, animated: false }),
+        );
       }
     } catch {
       Alert.alert('Ошибка', 'Не удалось переслать сообщение');
@@ -381,7 +433,7 @@ const GroupChatScreen: React.FC = () => {
           onForward={handleForward}
           onPin={handlePin}
           onReport={setReportMessage}
-          onAvatarPress={(uid) => navigation.navigate('UserProfile', { userId: uid })}
+          onAvatarPress={(uid) => navigation.navigate('UserProfile', { userId: uid, chatId: GROUP_CHAT_ID, chatType: 'group' })}
         />
         {showDate && (
           <View style={styles.dateSeparator}>
@@ -394,7 +446,7 @@ const GroupChatScreen: React.FC = () => {
     );
   };
 
-  if (isLoading) {
+  if (isLoading && messages.length === 0) {
     return (
       <View style={[styles.skeletonContainer, { backgroundColor: colors.bg }]}>
         {[false, true, false, false, true].map((isOwn, i) => (
@@ -404,7 +456,7 @@ const GroupChatScreen: React.FC = () => {
     );
   }
 
-  if (error) {
+  if (error && messages.length === 0) {
     return (
       <View style={[styles.center, { backgroundColor: colors.bg }]}>
         <Text style={[styles.errorText, { color: colors.error }]}>Ошибка загрузки чата</Text>
@@ -592,6 +644,7 @@ const GroupChatScreen: React.FC = () => {
         visible={!!forwardMessage}
         onClose={() => setForwardMessage(null)}
         onSelect={handleForwardToChat}
+        forwardMessage={forwardMessage}
       />
     </SafeAreaView>
   );

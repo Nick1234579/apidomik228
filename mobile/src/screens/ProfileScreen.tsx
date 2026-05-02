@@ -20,7 +20,6 @@ import { useAuthStore } from '../stores/authStore';
 import { useNavigation } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import type { RootStackParamList } from '../navigation/AppNavigator';
-import { useThemeStore } from '../stores/themeStore';
 import Avatar from '../components/Avatar';
 import { useTheme } from '../theme/useTheme';
 import { getErrorMessage } from '../api/client';
@@ -28,7 +27,6 @@ import { getErrorMessage } from '../api/client';
 const ProfileScreen: React.FC = () => {
   const navigation = useNavigation<NativeStackNavigationProp<RootStackParamList>>();
   const { user, setUser, logout } = useAuthStore();
-  const { isDark, toggle: toggleTheme } = useThemeStore();
   const { colors } = useTheme();
   const queryClient = useQueryClient();
 
@@ -185,13 +183,13 @@ const ProfileScreen: React.FC = () => {
               />
             )}
             {editing && (
-              <View style={[styles.avatarEditBadge, { backgroundColor: colors.honey }]}>
+              <View style={[styles.avatarEditBadge, { backgroundColor: '#F28C00' }]}>
                 <Ionicons name="camera" size={18} color="#fff" />
               </View>
             )}
           </TouchableOpacity>
 
-          <Text style={[styles.roleLabel, { color: colors.honey }]}>
+          <Text style={[styles.roleLabel, { color: colors.text }]}>
             {roleLabels[user.role] ?? '🐝 Участник'}
           </Text>
           <Text style={[styles.emailText, { color: colors.textMuted }]}>{user.email}</Text>
@@ -251,7 +249,7 @@ const ProfileScreen: React.FC = () => {
                   <Text style={[styles.cancelButtonText, { color: colors.textMuted }]}>Отмена</Text>
                 </TouchableOpacity>
                 <TouchableOpacity
-                  style={[styles.saveButton, { backgroundColor: colors.honey }, updateMutation.isPending && { opacity: 0.6 }]}
+                  style={[styles.saveButton, { backgroundColor: '#F28C00' }, updateMutation.isPending && { opacity: 0.6 }]}
                   onPress={() => updateMutation.mutate()}
                   disabled={updateMutation.isPending}
                 >
@@ -279,35 +277,11 @@ const ProfileScreen: React.FC = () => {
                 style={[styles.editButton, { backgroundColor: colors.honeyLight }]}
                 onPress={() => setEditing(true)}
               >
-                <Ionicons name="pencil" size={18} color={colors.honey} />
-                <Text style={[styles.editButtonText, { color: colors.honey }]}>Изменить</Text>
+                <Ionicons name="pencil" size={18} color="#F28C00" />
+                <Text style={[styles.editButtonText, { color: '#F28C00' }]}>Изменить</Text>
               </TouchableOpacity>
             </View>
           )}
-        </View>
-
-        {/* Настройки темы */}
-        <View style={[styles.section, { backgroundColor: colors.bg, borderColor: colors.border }]}>
-          <Text style={[styles.sectionTitle, { color: colors.text }]}>Оформление</Text>
-          <View style={styles.themeRow}>
-            <View style={styles.themeLabel}>
-              <Ionicons
-                name={isDark ? 'moon' : 'sunny'}
-                size={24}
-                color={colors.honey}
-                style={styles.themeIcon}
-              />
-              <Text style={[styles.themeText, { color: colors.text }]}>
-                {isDark ? 'Тёмная тема' : 'Светлая тема'}
-              </Text>
-            </View>
-            <Switch
-              value={isDark}
-              onValueChange={toggleTheme}
-              trackColor={{ false: colors.border, true: colors.honey }}
-              thumbColor={isDark ? colors.honeyDark : '#fff'}
-            />
-          </View>
         </View>
 
         {/* Заблокированные пользователи */}
@@ -343,8 +317,8 @@ const ProfileScreen: React.FC = () => {
               style={styles.logoutButton}
               onPress={() => navigation.navigate('Admin' as any)}
             >
-              <Ionicons name="shield-checkmark-outline" size={24} color={colors.honey} />
-              <Text style={[styles.logoutText, { color: colors.honey }]}>Админ-панель</Text>
+              <Ionicons name="shield-checkmark-outline" size={24} color="#F28C00" />
+              <Text style={[styles.logoutText, { color: '#F28C00' }]}>Админ-панель</Text>
             </TouchableOpacity>
           </View>
         )}

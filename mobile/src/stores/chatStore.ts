@@ -10,6 +10,17 @@ export function setQueryClient(qc: QueryClient) {
   _queryClient = qc;
 }
 
+function dedupeMessagesById(msgs: Message[]): Message[] {
+  const seen = new Set<string>();
+  const out: Message[] = [];
+  for (const m of msgs) {
+    if (!m?.id || seen.has(m.id)) continue;
+    seen.add(m.id);
+    out.push(m);
+  }
+  return out;
+}
+
 interface TypingUser {
   userId: string;
   chatId: string;
@@ -46,13 +57,13 @@ export const useChatStore = create<ChatState>((set, get) => ({
   readReceipts: {},
 
   setMessages: (chatId, msgs) =>
-    set((s) => ({ messages: { ...s.messages, [chatId]: msgs } })),
+    set((s) => ({ messages: { ...s.messages, [chatId]: dedupeMessagesById(msgs) } })),
 
   prependMessages: (chatId, msgs) =>
     set((s) => ({
       messages: {
         ...s.messages,
-        [chatId]: [...msgs, ...(s.messages[chatId] ?? [])],
+        [chatId]: dedupeMessagesById([...msgs, ...(s.messages[chatId] ?? [])]),
       },
     })),
 
@@ -63,7 +74,7 @@ export const useChatStore = create<ChatState>((set, get) => ({
       return {
         messages: {
           ...s.messages,
-          [msg.chatId]: [...existing, msg],
+          [msg.chatId]: dedupeMessagesById([...existing, msg]),
         },
       };
     }),

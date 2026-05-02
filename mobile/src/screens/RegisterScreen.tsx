@@ -17,10 +17,11 @@ import { useAuthStore } from '../stores/authStore';
 import { getErrorMessage } from '../api/client';
 import type { AuthStackParamList } from '../navigation/AuthNavigator';
 
-const NAVY = '#1a237e';
+const NAVY = '#2E2A24';
+const ACCENT = '#F28C00';
 const CREAM_BG = '#fffcef';
 const INPUT_BG = '#fff6c8';
-const NAVY_LIGHT = 'rgba(26, 35, 126, 0.45)';
+const NAVY_LIGHT = 'rgba(46, 42, 36, 0.45)';
 
 type Props = {
   navigation: NativeStackNavigationProp<AuthStackParamList, 'Register'>;
@@ -79,111 +80,108 @@ const RegisterScreen: React.FC<Props> = ({ navigation }) => {
         bounces={false}
         showsVerticalScrollIndicator={false}
       >
-        <View style={styles.card}>
-          {/* Logo header */}
-          <View style={styles.logoSection}>
-            <View style={styles.heroFrame}>
-              <Image
-                source={require('../../assets/login-hero.png')}
-                style={styles.heroImg}
-                resizeMode="contain"
+        {/* Logo header */}
+        <View style={styles.logoSection}>
+          <View style={styles.heroFrame}>
+            <Image
+              source={require('../../assets/login-hero.png')}
+              style={styles.heroImg}
+              resizeMode="cover"
+            />
+          </View>
+          <Text style={styles.logoTitle}>Мессенджер Сообщества</Text>
+        </View>
+
+        {/* Form */}
+        <View style={styles.form}>
+          <Text style={styles.formTitle}>Создать аккаунт</Text>
+
+          <View style={styles.row}>
+            <View style={styles.halfField}>
+              <Text style={styles.label}>Имя</Text>
+              <TextInput
+                style={styles.input}
+                placeholder="Иван"
+                placeholderTextColor={NAVY_LIGHT}
+                value={firstName}
+                onChangeText={setFirstName}
+                autoCapitalize="words"
+                editable={!loading}
               />
             </View>
-            <Text style={styles.logoTitle}>Мессенджер Сообщества</Text>
-          </View>
-
-          {/* Form */}
-          <View style={styles.form}>
-            <Text style={styles.formTitle}>Создать аккаунт</Text>
-
-            <View style={styles.row}>
-              <View style={styles.halfField}>
-                <Text style={styles.label}>Имя</Text>
-                <TextInput
-                  style={styles.input}
-                  placeholder="Иван"
-                  placeholderTextColor={NAVY_LIGHT}
-                  value={firstName}
-                  onChangeText={setFirstName}
-                  autoCapitalize="words"
-                  editable={!loading}
-                />
-              </View>
-              <View style={styles.halfField}>
-                <Text style={styles.label}>Фамилия</Text>
-                <TextInput
-                  style={styles.input}
-                  placeholder="Пчелов"
-                  placeholderTextColor={NAVY_LIGHT}
-                  value={lastName}
-                  onChangeText={setLastName}
-                  autoCapitalize="words"
-                  editable={!loading}
-                />
-              </View>
+            <View style={styles.halfField}>
+              <Text style={styles.label}>Фамилия</Text>
+              <TextInput
+                style={styles.input}
+                placeholder="Пчелов"
+                placeholderTextColor={NAVY_LIGHT}
+                value={lastName}
+                onChangeText={setLastName}
+                autoCapitalize="words"
+                editable={!loading}
+              />
             </View>
-
-            <Text style={styles.label}>Email</Text>
-            <TextInput
-              style={styles.input}
-              placeholder="bee@example.com"
-              placeholderTextColor={NAVY_LIGHT}
-              value={email}
-              onChangeText={setEmail}
-              keyboardType="email-address"
-              autoCapitalize="none"
-              autoCorrect={false}
-              editable={!loading}
-            />
-
-            <Text style={styles.label}>Пароль</Text>
-            <TextInput
-              style={styles.input}
-              placeholder="Минимум 8 символов"
-              placeholderTextColor={NAVY_LIGHT}
-              value={password}
-              onChangeText={setPassword}
-              secureTextEntry
-              editable={!loading}
-            />
-
-            <Text style={styles.label}>Подтвердите пароль</Text>
-            <TextInput
-              style={styles.input}
-              placeholder="Повторите пароль"
-              placeholderTextColor={NAVY_LIGHT}
-              value={confirmPassword}
-              onChangeText={setConfirmPassword}
-              secureTextEntry
-              editable={!loading}
-              onSubmitEditing={handleRegister}
-              returnKeyType="go"
-            />
-
-            <TouchableOpacity
-              style={[styles.button, loading && styles.buttonDisabled]}
-              onPress={handleRegister}
-              disabled={loading}
-              activeOpacity={0.8}
-            >
-              {loading ? (
-                <ActivityIndicator color="#fff" />
-              ) : (
-                <Text style={styles.buttonText}>Зарегистрироваться</Text>
-              )}
-            </TouchableOpacity>
-
-            <TouchableOpacity
-              style={styles.link}
-              onPress={() => navigation.navigate('Login')}
-              disabled={loading}
-            >
-              <Text style={styles.linkText}>
-                Уже есть аккаунт?{' '}
-                <Text style={styles.linkBold}>Войти</Text>
-              </Text>
-            </TouchableOpacity>
           </View>
+
+          <Text style={styles.label}>Email</Text>
+          <TextInput
+            style={styles.input}
+            placeholder="bee@example.com"
+            placeholderTextColor={NAVY_LIGHT}
+            value={email}
+            onChangeText={setEmail}
+            keyboardType="email-address"
+            autoCapitalize="none"
+            autoCorrect={false}
+            editable={!loading}
+          />
+
+          <Text style={styles.label}>Пароль</Text>
+          <TextInput
+            style={styles.input}
+            placeholder="Минимум 8 символов"
+            placeholderTextColor={NAVY_LIGHT}
+            value={password}
+            onChangeText={setPassword}
+            secureTextEntry
+            editable={!loading}
+          />
+
+          <Text style={styles.label}>Подтвердите пароль</Text>
+          <TextInput
+            style={styles.input}
+            placeholder="Повторите пароль"
+            placeholderTextColor={NAVY_LIGHT}
+            value={confirmPassword}
+            onChangeText={setConfirmPassword}
+            secureTextEntry
+            editable={!loading}
+            onSubmitEditing={handleRegister}
+            returnKeyType="go"
+          />
+
+          <TouchableOpacity
+            style={[styles.button, loading && styles.buttonDisabled]}
+            onPress={handleRegister}
+            disabled={loading}
+            activeOpacity={0.8}
+          >
+            {loading ? (
+              <ActivityIndicator color="#fff" />
+            ) : (
+              <Text style={styles.buttonText}>Зарегистрироваться</Text>
+            )}
+          </TouchableOpacity>
+
+          <TouchableOpacity
+            style={styles.link}
+            onPress={() => navigation.navigate('Login')}
+            disabled={loading}
+          >
+            <Text style={styles.linkText}>
+              Уже есть аккаунт? <Text style={styles.linkBold}>Войти</Text>
+            </Text>
+          </TouchableOpacity>
         </View>
       </ScrollView>
     </KeyboardAvoidingView>
@@ -201,41 +199,29 @@ const styles = StyleSheet.create({
     paddingHorizontal: 20,
     paddingVertical: 40,
   },
-  card: {
-    backgroundColor: '#fff',
-    borderRadius: 24,
-    overflow: 'hidden',
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 6 },
-    shadowOpacity: 0.12,
-    shadowRadius: 20,
-    elevation: 8,
-  },
   logoSection: {
     alignItems: 'center',
     paddingTop: 28,
     paddingBottom: 20,
     paddingHorizontal: 32,
-    backgroundColor: '#fff',
-    borderBottomWidth: 1,
-    borderBottomColor: 'rgba(26, 35, 126, 0.18)',
   },
   heroFrame: {
-    width: 180,
-    height: 180,
-    borderRadius: 90,
+    width: 200,
+    height: 200,
+    borderRadius: 100,
     overflow: 'hidden',
     marginBottom: 14,
     shadowColor: '#000',
     shadowOffset: { width: 0, height: 4 },
-    shadowOpacity: 0.1,
-    shadowRadius: 16,
-    elevation: 4,
-    backgroundColor: '#fff',
+    shadowOpacity: 0.12,
+    shadowRadius: 18,
+    elevation: 6,
+    backgroundColor: CREAM_BG,
   },
   heroImg: {
     width: '100%',
     height: '100%',
+    transform: [{ scale: 1.08 }],
   },
   logoTitle: {
     fontSize: 22,
@@ -280,19 +266,19 @@ const styles = StyleSheet.create({
     color: NAVY,
   },
   button: {
-    backgroundColor: NAVY,
+    backgroundColor: ACCENT,
     borderRadius: 12,
     paddingVertical: 15,
     alignItems: 'center',
     marginTop: 24,
-    shadowColor: NAVY,
+    shadowColor: ACCENT,
     shadowOffset: { width: 0, height: 4 },
     shadowOpacity: 0.35,
     shadowRadius: 14,
     elevation: 6,
   },
   buttonDisabled: {
-    backgroundColor: '#9fa8da',
+    backgroundColor: '#F5B266',
   },
   buttonText: {
     color: '#fff',
@@ -306,11 +292,11 @@ const styles = StyleSheet.create({
   },
   linkText: {
     fontSize: 14,
-    color: NAVY,
+    color: ACCENT,
   },
   linkBold: {
     fontWeight: '700',
-    color: NAVY,
+    color: ACCENT,
   },
 });
 

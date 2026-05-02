@@ -40,10 +40,7 @@ const EmojiPicker: React.FC<EmojiPickerProps> = ({ visible, onClose, onSelect })
   const renderEmoji = ({ item }: { item: string }) => (
     <TouchableOpacity
       style={styles.cell}
-      onPress={() => {
-        onSelect(item);
-        onClose();
-      }}
+      onPress={() => onSelect(item)}
       activeOpacity={0.6}
     >
       <Text style={styles.emoji}>{item}</Text>

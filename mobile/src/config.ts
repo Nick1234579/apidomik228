@@ -46,8 +46,8 @@ export const GROUP_CHAT_ID = '00000000-0000-0000-0000-000000000001';
 // Цвета оставлены для обратной совместимости.
 // Используйте useTheme() из src/theme/useTheme.ts для поддержки тёмной темы.
 export const COLORS = {
-  primary: '#F5D630',
-  primaryDark: '#E0BF1A',
+  primary: '#F28C00',
+  primaryDark: '#CC7500',
   primaryLight: '#FFFBE8',
   white: '#FFFFFF',
   background: '#FFFFFF',

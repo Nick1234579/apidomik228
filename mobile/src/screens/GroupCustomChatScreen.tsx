@@ -17,6 +17,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { useQuery, useQueryClient, useMutation } from '@tanstack/react-query';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import type { RouteProp } from '@react-navigation/native';
+import { useHeaderHeight } from '@react-navigation/elements';
 import { Ionicons } from '@expo/vector-icons';
 import dayjs from 'dayjs';
 import 'dayjs/locale/ru';
@@ -43,11 +44,12 @@ import GroupMembersSheet from '../components/GroupMembersSheet';
 import ReportModal from '../components/ReportModal';
 import ForwardChatPicker from '../components/ForwardChatPicker';
 import ImageViewer from '../components/ImageViewer';
+import Avatar from '../components/Avatar';
 import { MessageSkeleton } from '../components/SkeletonLoader';
 import { useTheme } from '../theme/useTheme';
 import { encodeForward } from '../utils/forwardMessage';
 import { GROUP_CHAT_ID } from '../config';
-import { getChats } from '../api/chats';
+import { getChats, getGroupMembers, dmScreenParamsFromChat, groupCustomScreenParamsFromChat } from '../api/chats';
 import type { RootStackParamList } from '../navigation/AppNavigator';
 
 dayjs.locale('ru');
@@ -58,14 +60,26 @@ type Props = {
 };
 
 const GroupCustomChatScreen: React.FC<Props> = ({ navigation, route }) => {
-  const { chatId, groupName } = route.params;
+  const { chatId, groupName, groupAvatarUrl: routeGroupAvatar } = route.params;
   const { user } = useAuthStore();
   const { colors } = useTheme();
   const queryClient = useQueryClient();
+  const headerHeight = useHeaderHeight();
 
   // Получаем avatarUrl группы из кеша чатов
   const { data: chatsData } = useQuery({ queryKey: ['chats'], queryFn: getChats, staleTime: 30000 });
-  const groupAvatarUrl = useMemo(() => chatsData?.find((c) => c.id === chatId)?.avatarUrl ?? null, [chatsData, chatId]);
+  const groupAvatarUrl = useMemo(
+    () => routeGroupAvatar ?? chatsData?.find((c) => c.id === chatId)?.avatarUrl ?? null,
+    [routeGroupAvatar, chatsData, chatId],
+  );
+
+  // Кол-во участников для header
+  const { data: members } = useQuery({
+    queryKey: ['chat-members', chatId],
+    queryFn: () => getGroupMembers(chatId),
+    staleTime: 60_000,
+  });
+  const memberCount = members?.length ?? 0;
 
   const messages = useChatStore((s) => s.messages[chatId] ?? []);
   const { setMessages, prependMessages, addMessage, updateReactions } = useChatStore();
@@ -92,6 +106,7 @@ const GroupCustomChatScreen: React.FC<Props> = ({ navigation, route }) => {
   const typingTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const inputRef = useRef<MessageInputHandle>(null);
   const scrollBtnAnim = useRef(new Animated.Value(0)).current;
+  const lastHandledForwardNonceRef = useRef<string | null>(null);
 
   const displayMessages = useMemo(() => [...messages].reverse(), [messages]);
 
@@ -142,34 +157,79 @@ const GroupCustomChatScreen: React.FC<Props> = ({ navigation, route }) => {
   }, [chatId, displayMessages, hasMore, prependMessages]);
   const isMod = user?.role === 'owner' || user?.role === 'moderator';
 
+  // Открыть поиск при возврате с GroupMembersSheet с флагом openSearch
   useEffect(() => {
+    if ((route.params as any)?.openSearch) {
+      setShowSearch(true);
+      navigation.setParams({ openSearch: undefined } as any);
+    }
+  }, [route.params, navigation]);
+
+  useEffect(() => {
+    const memberLabel = memberCount > 0
+      ? `${memberCount} ${memberCount === 1 ? 'участник' : memberCount < 5 ? 'участника' : 'участников'}`
+      : 'группа';
+
     navigation.setOptions({
-      title: groupName,
+      headerTitle: () => (
+        <TouchableOpacity
+          activeOpacity={0.7}
+          onPress={() => setShowMembers(true)}
+          style={{ alignItems: 'center' }}
+        >
+          <Text style={{ fontSize: 16, fontWeight: '700', color: colors.text }} numberOfLines={1}>
+            {groupName}
+          </Text>
+          <Text style={{ fontSize: 12, color: colors.textMuted }}>
+            {memberLabel}
+          </Text>
+        </TouchableOpacity>
+      ),
       headerRight: () => (
-        <View style={{ flexDirection: 'row', gap: 8 }}>
-          <TouchableOpacity onPress={() => setShowMembers(true)} style={{ padding: 4 }}>
-            <Ionicons name="people" size={24} color={colors.honey} />
-          </TouchableOpacity>
-          <TouchableOpacity
-            onPress={() => setShowSearch(true)}
-            style={{
-              width: 40,
-              height: 40,
-              borderRadius: 20,
-              alignItems: 'center',
-              justifyContent: 'center',
+        <TouchableOpacity
+          activeOpacity={0.7}
+          onPress={() => setShowMembers(true)}
+          hitSlop={{ top: 12, bottom: 12, left: 12, right: 12 }}
+        >
+          {groupAvatarUrl ? (
+            <Avatar uri={groupAvatarUrl} firstName={groupName[0]} lastName="" size={36} />
+          ) : (
+            <View style={{
+              width: 36, height: 36, borderRadius: 18,
               backgroundColor: colors.honeyLight,
-            }}
-            hitSlop={{ top: 12, bottom: 12, left: 12, right: 12 }}
-          >
-            <Ionicons name="search" size={26} color={colors.honey} style={{ marginLeft: 0 }} />
-          </TouchableOpacity>
-        </View>
+              alignItems: 'center', justifyContent: 'center',
+            }}>
+              <Ionicons name="people" size={20} color={colors.honey} />
+            </View>
+          )}
+        </TouchableOpacity>
       ),
     });
-  }, [navigation, groupName, colors.honey]);
+  }, [navigation, groupName, groupAvatarUrl, memberCount, colors]);
 
   useWebSocket();
+
+  useEffect(() => {
+    const payload = route.params?.forwardPayload;
+    if (!payload?.nonce || payload.nonce === lastHandledForwardNonceRef.current) return;
+    lastHandledForwardNonceRef.current = payload.nonce;
+
+    navigation.setParams({ forwardPayload: undefined, instantOpen: undefined } as any);
+
+    (async () => {
+      try {
+        const m1 = await sendMessage({ chatId, content: payload.content, type: 'text' });
+        if (m1?.id) addMessage(m1);
+        if (payload.comment) {
+          const m2 = await sendMessage({ chatId, content: payload.comment, type: 'text' });
+          if (m2?.id) addMessage(m2);
+        }
+        queryClient.invalidateQueries({ queryKey: ['chats'] });
+      } catch {
+        Alert.alert('Ошибка', 'Не удалось переслать сообщение');
+      }
+    })();
+  }, [route.params?.forwardPayload, chatId, addMessage, navigation, queryClient]);
 
   const { isLoading, error } = useQuery({
     queryKey: ['messages', chatId, 'initial'],
@@ -234,7 +294,13 @@ const GroupCustomChatScreen: React.FC<Props> = ({ navigation, route }) => {
     onSuccess: (newMsg) => {
       if (newMsg?.id) addMessage(newMsg);
       setReplyTo(null);
-      setTimeout(() => flatListRef.current?.scrollToOffset({ offset: 0, animated: true }), 100);
+      if (newMsg?.type === 'image') {
+        requestAnimationFrame(() =>
+          flatListRef.current?.scrollToOffset({ offset: 0, animated: false }),
+        );
+      } else {
+        setTimeout(() => flatListRef.current?.scrollToOffset({ offset: 0, animated: true }), 100);
+      }
     },
     onError: () => Alert.alert('Ошибка', 'Не удалось отправить сообщение'),
   });
@@ -307,7 +373,7 @@ const GroupCustomChatScreen: React.FC<Props> = ({ navigation, route }) => {
     setForwardMessage(msg);
   };
 
-  const handleForwardToChat = async (chat: { id: string; type: string; name: string | null; participants: any[] }) => {
+  const handleForwardToChat = async (chat: { id: string; type: string; name: string | null; participants: any[] }, comment?: string) => {
     if (!forwardMessage) return;
     const senderName = `${forwardMessage.sender?.firstName ?? ''} ${forwardMessage.sender?.lastName ?? ''}`.trim();
     const fwdContent = encodeForward(
@@ -315,18 +381,69 @@ const GroupCustomChatScreen: React.FC<Props> = ({ navigation, route }) => {
       forwardMessage.type === 'image' ? forwardMessage.content : forwardMessage.content,
       forwardMessage.type === 'image' ? 'image' : 'text',
     );
+    const sendForward = async () => {
+      const m1 = await sendMessage({ chatId: chat.id, content: fwdContent, type: 'text' });
+      if (m1?.id) addMessage(m1);
+      if (comment) {
+        const m2 = await sendMessage({ chatId: chat.id, content: comment, type: 'text' });
+        if (m2?.id) addMessage(m2);
+      }
+    };
     try {
-      await sendMessage({ chatId: chat.id, content: fwdContent, type: 'text' });
-      setForwardMessage(null);
-      if (chat.id === chatId) {
-        // Already here
-      } else if (chat.id === GROUP_CHAT_ID) {
-        navigation.goBack();
-      } else if (chat.type === 'group') {
-        navigation.replace('GroupCustomChat', { chatId: chat.id, groupName: chat.name ?? 'Группа' });
-      } else {
-        const other = chat.participants.find((p: any) => p.id !== user?.id) ?? chat.participants[0];
-        navigation.replace('DMChat', { chatId: chat.id, userId: other?.id ?? '', userName: chat.name ?? '' });
+      const isCurrentChat = chat.id === chatId;
+
+      if (!isCurrentChat) {
+        setForwardMessage(null);
+        const payload = { content: fwdContent, comment: comment?.trim() || undefined, nonce: `${Date.now()}-${Math.random()}` };
+        if (chat.id === GROUP_CHAT_ID) {
+          navigation.reset({
+            index: 0,
+            routes: [{ name: 'MainTabs' as never, params: { screen: 'GroupChat' } as never }],
+          });
+          void sendForward().catch(() => {
+            Alert.alert('Ошибка', 'Не удалось переслать сообщение');
+          });
+        } else if (chat.type === 'group') {
+          navigation.reset({
+            index: 1,
+            routes: [
+              { name: 'MainTabs' as never },
+              {
+                name: 'GroupCustomChat' as never,
+                params: {
+                  ...groupCustomScreenParamsFromChat(chat),
+                  instantOpen: true,
+                  forwardPayload: payload,
+                } as never,
+              },
+            ],
+          });
+        } else {
+          navigation.reset({
+            index: 1,
+            routes: [
+              { name: 'MainTabs' as never },
+              {
+                name: 'DMChat' as never,
+                params: {
+                  ...dmScreenParamsFromChat(chat, user?.id),
+                  instantOpen: true,
+                  forwardPayload: payload,
+                } as never,
+              },
+            ],
+          });
+        }
+        return;
+      }
+
+      await sendForward();
+
+      if (isCurrentChat) {
+        setForwardMessage(null);
+        requestAnimationFrame(() =>
+          flatListRef.current?.scrollToOffset({ offset: 0, animated: false }),
+        );
       }
     } catch {
       Alert.alert('Ошибка', 'Не удалось переслать сообщение');
@@ -382,7 +499,7 @@ const GroupCustomChatScreen: React.FC<Props> = ({ navigation, route }) => {
           onForward={handleForward}
           onPin={handlePin}
           onReport={setReportMessage}
-          onAvatarPress={(uid) => navigation.navigate('UserProfile', { userId: uid })}
+          onAvatarPress={(uid) => navigation.navigate('UserProfile', { userId: uid, chatId, chatType: 'group' })}
         />
         {showDate && (
           <View style={styles.dateSeparator}>
@@ -395,7 +512,7 @@ const GroupCustomChatScreen: React.FC<Props> = ({ navigation, route }) => {
     );
   };
 
-  if (isLoading) {
+  if (isLoading && messages.length === 0) {
     return (
       <View style={[styles.skeletonContainer, { backgroundColor: colors.bg }]}>
         {[false, true, false, false, true].map((isOwn, i) => (
@@ -405,7 +522,7 @@ const GroupCustomChatScreen: React.FC<Props> = ({ navigation, route }) => {
     );
   }
 
-  if (error) {
+  if (error && messages.length === 0) {
     return (
       <View style={[styles.center, { backgroundColor: colors.bg }]}>
         <Text style={[styles.errorText, { color: colors.error }]}>Ошибка загрузки чата</Text>
@@ -417,8 +534,8 @@ const GroupCustomChatScreen: React.FC<Props> = ({ navigation, route }) => {
     <SafeAreaView style={[styles.container, { backgroundColor: colors.bg }]} edges={['bottom']}>
       <KeyboardAvoidingView
         style={{ flex: 1 }}
-        behavior="padding"
-        keyboardVerticalOffset={Platform.OS === 'ios' ? 90 : 100}
+        behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+        keyboardVerticalOffset={Platform.OS === 'ios' ? headerHeight : 0}
       >
         {pinnedMessage && (
           <TouchableOpacity
@@ -510,6 +627,7 @@ const GroupCustomChatScreen: React.FC<Props> = ({ navigation, route }) => {
         onClose={() => setShowMembers(false)}
         isMod={isMod}
         groupAvatarUrl={groupAvatarUrl}
+        onSearchPress={() => setShowSearch(true)}
       />
 
       {jumpLoading && (
@@ -535,6 +653,7 @@ const GroupCustomChatScreen: React.FC<Props> = ({ navigation, route }) => {
         visible={!!forwardMessage}
         onClose={() => setForwardMessage(null)}
         onSelect={handleForwardToChat}
+        forwardMessage={forwardMessage}
       />
     </SafeAreaView>
   );

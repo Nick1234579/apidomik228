@@ -71,13 +71,13 @@ const styles = StyleSheet.create({
     marginBottom: 24,
   },
   button: {
-    backgroundColor: '#F5D630',
+    backgroundColor: '#F28C00',
     borderRadius: 12,
     paddingVertical: 14,
     paddingHorizontal: 32,
   },
   buttonText: {
-    color: '#1A1A1A',
+    color: '#FFFFFF',
     fontSize: 16,
     fontWeight: '700',
   },

@@ -21,6 +21,7 @@ import Avatar from './Avatar';
 import MessageText from './MessageText';
 import { useTheme } from '../theme/useTheme';
 import { parseForward, type ForwardedInfo } from '../utils/forwardMessage';
+import { parseImageContent } from '../utils/imageCaption';
 import type { Message } from '../api/messages';
 import type { User } from '../api/auth';
 
@@ -228,6 +229,7 @@ const MessageBubble: React.FC<MessageBubbleProps> = ({
   const bubbleContent = () => {
     // Forwarded image
     if (forwardInfo && forwardInfo.originalType === 'image') {
+      const { url: fwdUrl, caption: fwdCaption } = parseImageContent(forwardInfo.content);
       return (
         <View>
           <View style={styles.fwdImageLabel}>
@@ -237,21 +239,42 @@ const MessageBubble: React.FC<MessageBubbleProps> = ({
             </Text>
           </View>
           <TouchableOpacity
-            onPress={() => onImagePress && onImagePress(forwardInfo.content)}
+            onPress={() => onImagePress && onImagePress(fwdUrl)}
             onLongPress={handleLongPress}
             activeOpacity={0.9}
             delayLongPress={250}
           >
             <Image
-              source={{ uri: forwardInfo.content }}
+              source={{ uri: fwdUrl }}
               cachePolicy="disk"
               style={[styles.image, { borderRadius: 0 }]}
               contentFit="cover"
             />
-            <View style={styles.imageTimeOverlay}>
-              <Text style={styles.imageTimeText}>{timeStr}</Text>
-            </View>
+            {!fwdCaption && (
+              <View style={styles.imageTimeOverlay}>
+                <Text style={styles.imageTimeText}>{timeStr}</Text>
+              </View>
+            )}
           </TouchableOpacity>
+          {fwdCaption && (
+            <View style={styles.imageCaption}>
+              <MessageText
+                text={fwdCaption}
+                style={[styles.messageText, isOwn ? styles.ownText : { color: colors.text }]}
+                linkColor="#1565C0"
+              />
+              <View style={styles.timeRow}>
+                <Text style={[styles.timeText, isOwn ? styles.ownTime : { color: colors.textMuted }]}>
+                  {timeStr}
+                </Text>
+                {isOwn && (
+                  <Text style={[styles.statusText, isRead ? { color: '#4FC3F7' } : styles.ownTime]}>
+                    {chatType === 'direct' ? (isRead ? ' ✓✓' : ' ✓') : ' ✓'}
+                  </Text>
+                )}
+              </View>
+            </View>
+          )}
         </View>
       );
     }
@@ -281,28 +304,58 @@ const MessageBubble: React.FC<MessageBubbleProps> = ({
     }
 
     if (message.type === 'image') {
+      const { url: imgUrl, caption } = parseImageContent(message.content);
       return (
-        <TouchableOpacity
-          onPress={() => onImagePress && onImagePress(message.content)}
-          onLongPress={handleLongPress}
-          activeOpacity={0.9}
-          delayLongPress={250}
-        >
-          <Image
-            source={{ uri: message.content }}
-            cachePolicy="disk"
-            style={styles.image}
-            contentFit="cover"
-          />
-          <View style={styles.imageTimeOverlay}>
-            <Text style={styles.imageTimeText}>{timeStr}</Text>
-            {isOwn && (
-              <Text style={[styles.imageTimeText, isRead && { color: '#4FC3F7' }]}>
-                {chatType === 'direct' ? (isRead ? ' ✓✓' : ' ✓') : ' ✓'}
-              </Text>
+        <View>
+          <TouchableOpacity
+            onPress={() => onImagePress && onImagePress(imgUrl)}
+            onLongPress={handleLongPress}
+            activeOpacity={0.9}
+            delayLongPress={250}
+          >
+            <Image
+              source={{ uri: imgUrl }}
+              cachePolicy="disk"
+              style={styles.image}
+              contentFit="cover"
+            />
+            {/* Если подписи нет — таймстамп с белым фоном поверх фото */}
+            {!caption && (
+              <View style={styles.imageTimeOverlay}>
+                <Text style={styles.imageTimeText}>{timeStr}</Text>
+                {isOwn && (
+                  <Text style={[styles.imageTimeText, isRead && { color: '#4FC3F7' }]}>
+                    {chatType === 'direct' ? (isRead ? ' ✓✓' : ' ✓') : ' ✓'}
+                  </Text>
+                )}
+              </View>
             )}
-          </View>
-        </TouchableOpacity>
+          </TouchableOpacity>
+          {caption && (
+            <View style={styles.imageCaption}>
+              <MessageText
+                text={caption}
+                style={[styles.messageText, isOwn ? styles.ownText : { color: colors.text }]}
+                linkColor="#1565C0"
+              />
+              <View style={styles.timeRow}>
+                {wasEdited && (
+                  <Text style={[styles.editedText, isOwn ? styles.ownTime : { color: colors.textMuted }]}>
+                    изм.{' '}
+                  </Text>
+                )}
+                <Text style={[styles.timeText, isOwn ? styles.ownTime : { color: colors.textMuted }]}>
+                  {timeStr}
+                </Text>
+                {isOwn && (
+                  <Text style={[styles.statusText, isRead ? { color: '#4FC3F7' } : styles.ownTime]}>
+                    {chatType === 'direct' ? (isRead ? ' ✓✓' : ' ✓') : ' ✓'}
+                  </Text>
+                )}
+              </View>
+            </View>
+          )}
+        </View>
       );
     }
 
@@ -316,7 +369,12 @@ const MessageBubble: React.FC<MessageBubbleProps> = ({
                 {message.replyTo.sender?.firstName} {message.replyTo.sender?.lastName}
               </Text>
               <Text style={[styles.replyText, !isOwn && { color: colors.textMuted }]} numberOfLines={1}>
-                {message.replyTo.type === 'image' ? '🖼 Изображение' : message.replyTo.content}
+                {message.replyTo.type === 'image'
+                  ? (() => {
+                      const cap = parseImageContent(message.replyTo.content).caption;
+                      return cap ? `🖼 ${cap}` : '🖼 Изображение';
+                    })()
+                  : message.replyTo.content}
               </Text>
             </View>
           </View>
@@ -374,27 +432,43 @@ const MessageBubble: React.FC<MessageBubbleProps> = ({
         isOwn && styles.bubbleWrapperOwn,
         (message.type === 'image' || forwardInfo?.originalType === 'image') && styles.bubbleWrapperImage,
       ]}>
-        {!isOwn && (
-          <TouchableOpacity
-            activeOpacity={0.7}
-            onPress={() => message.senderId && onAvatarPress?.(message.senderId)}
-            disabled={!onAvatarPress}
-          >
-            <Text style={[styles.senderName, { color: colors.text }]}>
-              {message.sender?.firstName} {message.sender?.lastName}
-            </Text>
-          </TouchableOpacity>
-        )}
         <View
           style={[
             styles.bubble,
             isOwn ? ownBubbleStyle : otherBubbleStyle,
+            // Telegram-like corners (keep colors unchanged)
+            isOwn
+              ? { borderBottomRightRadius: 6, borderBottomLeftRadius: 18 }
+              : { borderBottomLeftRadius: 6, borderBottomRightRadius: 18 },
             message.type === 'image' && styles.imageBubble,
-            message.type === 'image' && { backgroundColor: 'transparent', shadowOpacity: 0, elevation: 0 },
             forwardInfo?.originalType === 'image' && { padding: 0, overflow: 'hidden' as const },
             !isOwn && message.type !== 'image' && forwardInfo?.originalType !== 'image' && { borderWidth: 1, borderColor: colors.border },
           ]}
         >
+          {!isOwn && (
+            message.type === 'image' || forwardInfo?.originalType === 'image' ? (
+              <TouchableOpacity
+                activeOpacity={0.7}
+                onPress={() => message.senderId && onAvatarPress?.(message.senderId)}
+                disabled={!onAvatarPress}
+                style={styles.senderNameMediaHeader}
+              >
+                <Text style={[styles.senderNameMediaHeaderText, { color: colors.text }]}>
+                  {message.sender?.firstName} {message.sender?.lastName}
+                </Text>
+              </TouchableOpacity>
+            ) : (
+              <TouchableOpacity
+                activeOpacity={0.7}
+                onPress={() => message.senderId && onAvatarPress?.(message.senderId)}
+                disabled={!onAvatarPress}
+              >
+                <Text style={[styles.senderNameInBubble, { color: colors.text }]}>
+                  {message.sender?.firstName} {message.sender?.lastName}
+                </Text>
+              </TouchableOpacity>
+            )
+          )}
           {bubbleContent()}
         </View>
         {reactions.length > 0 && (
@@ -508,9 +582,9 @@ const styles = StyleSheet.create({
   row: {
     flexDirection: 'row',
     alignItems: 'flex-end',
-    marginVertical: 1,
-    paddingHorizontal: 6,
-    gap: 10,
+    marginVertical: 2,
+    paddingHorizontal: 8,
+    gap: 8,
   },
   ownRow: {
     justifyContent: 'flex-end',
@@ -519,7 +593,7 @@ const styles = StyleSheet.create({
     justifyContent: 'flex-start',
   },
   bubbleWrapper: {
-    maxWidth: '72%',
+    maxWidth: '78%',
   },
   bubbleWrapperOwn: {
     alignItems: 'flex-end',
@@ -527,30 +601,44 @@ const styles = StyleSheet.create({
   bubbleWrapperImage: {
     maxWidth: '80%',
   },
-  senderName: {
-    fontSize: 13,
-    fontWeight: '600',
-    marginBottom: 2,
-    marginLeft: 10,
+  senderNameInBubble: {
+    fontSize: 13.5,
+    fontWeight: '700',
+    marginBottom: 3,
   },
   bubble: {
-    borderRadius: 16,
+    borderRadius: 18,
+    paddingHorizontal: 12,
+    paddingTop: 7,
+    paddingBottom: 6,
+    position: 'relative',
+    minWidth: 64,
+    // Telegram-like: flatter bubble (no drop shadow)
+    shadowOpacity: 0,
+    shadowRadius: 0,
+    elevation: 0,
+  },
+  senderNameMediaHeader: {
     paddingHorizontal: 10,
-    paddingVertical: 6,
+    paddingTop: 6,
     paddingBottom: 4,
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 1 },
-    shadowOpacity: 0.06,
-    shadowRadius: 2,
-    elevation: 1,
+  },
+  senderNameMediaHeaderText: {
+    fontSize: 13,
+    fontWeight: '700',
   },
   imageBubble: {
     padding: 0,
     overflow: 'hidden',
   },
+  imageCaption: {
+    paddingHorizontal: 12,
+    paddingTop: 7,
+    paddingBottom: 6,
+  },
   messageText: {
     fontSize: 16,
-    lineHeight: 22,
+    lineHeight: 21,
   },
   ownText: {
     color: '#1A1A1A',
@@ -559,10 +647,11 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'flex-end',
-    marginTop: 2,
+    marginTop: 1,
+    marginRight: -2,
   },
   timeText: {
-    fontSize: 12,
+    fontSize: 11,
   },
   ownTime: {
     color: 'rgba(0,0,0,0.45)',
@@ -575,8 +664,8 @@ const styles = StyleSheet.create({
     fontSize: 11,
   },
   image: {
-    width: SCREEN_WIDTH * 0.6,
-    height: SCREEN_WIDTH * 0.5,
+    width: SCREEN_WIDTH * 0.66,
+    height: SCREEN_WIDTH * 0.66,
     borderRadius: 14,
   },
   fwdImageLabel: {

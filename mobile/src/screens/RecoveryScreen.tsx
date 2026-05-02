@@ -20,6 +20,8 @@ type Props = {
   navigation: NativeStackNavigationProp<AuthStackParamList, 'Recovery'>;
 };
 
+const ACCENT = '#F28C00';
+
 const RecoveryScreen: React.FC<Props> = ({ navigation }) => {
   const { colors } = useTheme();
   const [recoveryKey, setRecoveryKey] = useState('');
@@ -121,7 +123,7 @@ const RecoveryScreen: React.FC<Props> = ({ navigation }) => {
           )}
 
           <TouchableOpacity
-            style={[styles.button, { backgroundColor: colors.honey }, loading && { backgroundColor: colors.textMuted }]}
+            style={[styles.button, { backgroundColor: ACCENT }, loading && { backgroundColor: '#F5B266' }]}
             onPress={handleSubmit}
             disabled={loading}
           >
@@ -137,7 +139,7 @@ const RecoveryScreen: React.FC<Props> = ({ navigation }) => {
             onPress={() => navigation.goBack()}
             disabled={loading}
           >
-            <Text style={[styles.linkText, { color: colors.honey }]}>
+            <Text style={[styles.linkText, { color: ACCENT }]}>
               ← Вернуться ко входу
             </Text>
           </TouchableOpacity>

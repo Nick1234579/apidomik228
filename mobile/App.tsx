@@ -21,6 +21,8 @@ import { COLORS } from './src/config';
 Notifications.setNotificationHandler({
   handleNotification: async () => ({
     shouldShowAlert: true,
+    shouldShowBanner: true,
+    shouldShowList: true,
     shouldPlaySound: true,
     shouldSetBadge: true,
   }),
@@ -70,7 +72,7 @@ async function registerForPushNotifications(): Promise<string | null> {
 
 function RootNavigator() {
   const { isAuthenticated, isLoading, initialize } = useAuthStore();
-  const { initialize: initTheme, isDark } = useThemeStore();
+  const { initialize: initTheme } = useThemeStore();
 
   useEffect(() => {
     initialize();
@@ -90,7 +92,7 @@ function RootNavigator() {
 
   return (
     <View style={{ flex: 1 }}>
-      <StatusBar style={isDark ? 'light' : 'dark'} backgroundColor={isDark ? '#141414' : COLORS.white} />
+      <StatusBar style="dark" backgroundColor={COLORS.white} />
       {isAuthenticated && <NetworkStatus />}
       {isAuthenticated ? <AppNavigator /> : <AuthNavigator />}
     </View>
