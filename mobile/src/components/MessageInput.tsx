@@ -16,8 +16,9 @@ import * as ImagePicker from 'expo-image-picker';
 import { useTheme } from '../theme/useTheme';
 import type { Message } from '../api/messages';
 import EmojiPicker from './EmojiPicker';
+import ImageMicroPreview from './ImageMicroPreview';
 import { compressImage } from '../utils/compressImage';
-import { encodeImageWithCaption } from '../utils/imageCaption';
+import { encodeImageWithCaption, parseImageContent } from '../utils/imageCaption';
 
 export interface MessageInputHandle {
   setText: (text: string) => void;
@@ -186,14 +187,18 @@ const MessageInput = forwardRef<MessageInputHandle, MessageInputProps>(
               <Text style={[styles.replyTitle, { color: accent }]}>
                 Ответ: {replyTo.sender?.firstName} {replyTo.sender?.lastName}
               </Text>
-              <Text style={[styles.replyPreview, { color: colors.textMuted }]} numberOfLines={1}>
-                {replyTo.type === 'image'
-                  ? (() => {
-                      const cap = replyTo.content.split('⁣cap⁣')[1];
-                      return cap ? `🖼 ${cap}` : 'Изображение';
-                    })()
-                  : replyTo.content}
-              </Text>
+              {replyTo.type === 'image' ? (
+                <View style={styles.replyPreviewRow}>
+                  <ImageMicroPreview uri={parseImageContent(replyTo.content).url} size={32} borderRadius={6} />
+                  <Text style={[styles.replyPreview, styles.replyPreviewFlex, { color: colors.textMuted }]} numberOfLines={2}>
+                    {parseImageContent(replyTo.content).caption?.trim() || 'Фото'}
+                  </Text>
+                </View>
+              ) : (
+                <Text style={[styles.replyPreview, { color: colors.textMuted }]} numberOfLines={1}>
+                  {replyTo.content}
+                </Text>
+              )}
             </View>
             <TouchableOpacity onPress={onCancelReply} style={styles.replyClose}>
               <Ionicons name="close" size={18} color={colors.textMuted} />
@@ -378,6 +383,17 @@ const styles = StyleSheet.create({
   replyPreview: {
     fontSize: 12,
     marginTop: 1,
+  },
+  replyPreviewRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+    marginTop: 4,
+    minWidth: 0,
+  },
+  replyPreviewFlex: {
+    flex: 1,
+    minWidth: 0,
   },
   replyClose: {
     padding: 4,

@@ -1,4 +1,4 @@
-import React, { useState, useMemo, useEffect } from 'react';
+import React, { useState, useMemo, useEffect, useCallback } from 'react';
 import {
   View,
   Text,
@@ -10,6 +10,8 @@ import {
   ActivityIndicator,
   KeyboardAvoidingView,
   Platform,
+  ScrollView,
+  Keyboard,
 } from 'react-native';
 import { Image } from 'expo-image';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -27,9 +29,17 @@ interface ForwardChatPickerProps {
   onClose: () => void;
   onSelect: (chat: Chat, comment?: string) => void;
   forwardMessage?: Message | null;
+  /** Не показывать этот чат в списке (обычно текущий открытый чат) */
+  excludeChatId?: string;
 }
 
-const ForwardChatPicker: React.FC<ForwardChatPickerProps> = ({ visible, onClose, onSelect, forwardMessage }) => {
+const ForwardChatPicker: React.FC<ForwardChatPickerProps> = ({
+  visible,
+  onClose,
+  onSelect,
+  forwardMessage,
+  excludeChatId,
+}) => {
   const { colors } = useTheme();
   const { user } = useAuthStore();
   const insets = useSafeAreaInsets();
@@ -52,17 +62,42 @@ const ForwardChatPicker: React.FC<ForwardChatPickerProps> = ({ visible, onClose,
     enabled: visible,
   });
 
+  const chatsFiltered = useMemo(
+    () => (excludeChatId ? chats.filter((c) => c.id !== excludeChatId) : chats),
+    [chats, excludeChatId],
+  );
+
+  const getOther = useCallback(
+    (chat: Chat) => chat.participants.find((p) => p.id !== user?.id) ?? chat.participants[0],
+    [user?.id],
+  );
+
   const filtered = useMemo(() => {
     const q = search.toLowerCase().trim();
-    if (!q) return chats;
-    return chats.filter((c) => c.name?.toLowerCase().includes(q));
-  }, [chats, search]);
+    const list = !q
+      ? [...chatsFiltered]
+      : chatsFiltered.filter((c) => {
+          if (c.name?.toLowerCase().includes(q)) return true;
+          if (c.type !== 'group') {
+            const other = getOther(c);
+            const peer = `${other?.firstName ?? ''} ${other?.lastName ?? ''}`.toLowerCase();
+            if (peer.includes(q)) return true;
+          }
+          return false;
+        });
 
-  const getOther = (chat: Chat) =>
-    chat.participants.find((p) => p.id !== user?.id) ?? chat.participants[0];
+    list.sort((a, b) => {
+      const ag = a.type === 'group' ? 0 : 1;
+      const bg = b.type === 'group' ? 0 : 1;
+      if (ag !== bg) return ag - bg;
+      return (a.name ?? '').localeCompare(b.name ?? '', 'ru', { sensitivity: 'base' });
+    });
+    return list;
+  }, [chatsFiltered, search, getOther]);
 
   const handleConfirm = () => {
     if (!selectedChat) return;
+    Keyboard.dismiss();
     onSelect(selectedChat, comment.trim() || undefined);
   };
 
@@ -110,34 +145,61 @@ const ForwardChatPicker: React.FC<ForwardChatPickerProps> = ({ visible, onClose,
     );
   };
 
-  // Компактная полоса превью пересылки (как reply-bar в TG)
-  const renderForwardPreview = () => {
+  const forwardPreviewModel = () => {
     if (!forwardMessage) return null;
-    const senderName = `${forwardMessage.sender?.firstName ?? ''} ${forwardMessage.sender?.lastName ?? ''}`.trim() || 'Пользователь';
+    const senderName =
+      `${forwardMessage.sender?.firstName ?? ''} ${forwardMessage.sender?.lastName ?? ''}`.trim() || 'Пользователь';
     const isImage = forwardMessage.type === 'image';
     const parsed = isImage ? parseImageContent(forwardMessage.content) : null;
-    const previewText = isImage
-      ? (parsed?.caption || 'Фото')
-      : forwardMessage.content;
+    const previewText = isImage ? (parsed?.caption || 'Фото') : forwardMessage.content;
+    return { senderName, isImage, parsed, previewText };
+  };
 
+  /** Компактная полоса над полем ввода */
+  const renderForwardPreview = () => {
+    const m = forwardPreviewModel();
+    if (!m) return null;
+    const { senderName, isImage, parsed, previewText } = m;
     return (
       <View style={[styles.forwardBar, { backgroundColor: colors.honeyLight }]}>
         <View style={[styles.forwardBarLine, { backgroundColor: colors.honey }]} />
         {isImage && parsed?.url && (
-          <Image
-            source={{ uri: parsed.url }}
-            style={styles.forwardBarThumb}
-            cachePolicy="memory"
-          />
+          <Image source={{ uri: parsed.url }} style={styles.forwardBarThumb} cachePolicy="memory" />
         )}
         <View style={styles.forwardBarInfo}>
           <Text style={[styles.forwardBarTitle, { color: colors.honey }]} numberOfLines={1}>
-            Переслано от {senderName}
+            От {senderName}
           </Text>
-          <Text style={[styles.forwardBarText, { color: colors.textMuted }]} numberOfLines={1}>
+          <Text style={[styles.forwardBarText, { color: colors.textMuted }]} numberOfLines={2}>
             {previewText}
           </Text>
         </View>
+      </View>
+    );
+  };
+
+  /** Крупное превью в центре шага 2 */
+  const renderForwardPreviewLarge = () => {
+    const m = forwardPreviewModel();
+    if (!m) return null;
+    const { senderName, isImage, parsed, previewText } = m;
+    return (
+      <View style={[styles.forwardCard, { backgroundColor: colors.bgPanel, borderColor: colors.border }]}>
+        <Text style={[styles.forwardCardLabel, { color: colors.honey }]}>Пересылаемое</Text>
+        {isImage && parsed?.url ? (
+          <Image
+            source={{ uri: parsed.url }}
+            style={styles.forwardCardImage}
+            cachePolicy="memory"
+            contentFit="cover"
+          />
+        ) : null}
+        <Text style={[styles.forwardCardFrom, { color: colors.text }]} numberOfLines={1}>
+          {senderName}
+        </Text>
+        <Text style={[styles.forwardCardBody, { color: colors.textMuted }]} numberOfLines={isImage ? 3 : 8}>
+          {isImage ? (parsed?.caption ? previewText : 'Изображение') : previewText}
+        </Text>
       </View>
     );
   };
@@ -151,18 +213,27 @@ const ForwardChatPicker: React.FC<ForwardChatPickerProps> = ({ visible, onClose,
         <View style={[styles.container, { paddingTop: insets.top }]}>
           <View style={[styles.header, { borderBottomColor: colors.border }]}>
             {selectedChat ? (
-              <TouchableOpacity onPress={() => setSelectedChat(null)} style={styles.closeBtn}>
+              <TouchableOpacity onPress={() => setSelectedChat(null)} style={styles.headerSide}>
                 <Ionicons name="chevron-back" size={24} color={colors.honey} />
               </TouchableOpacity>
             ) : (
-              <TouchableOpacity onPress={onClose} style={styles.closeBtn}>
-                <Text style={{ color: colors.textMuted, fontSize: 17 }}>Отмена</Text>
+              <TouchableOpacity onPress={onClose} style={styles.headerSide} hitSlop={{ top: 12, bottom: 12, right: 8 }}>
+                <Text style={[styles.cancelText, { color: colors.textMuted }]} numberOfLines={1}>
+                  Отмена
+                </Text>
               </TouchableOpacity>
             )}
-            <Text style={[styles.headerTitle, { color: colors.text }]}>
-              {selectedChat ? selectedChat.name : 'Переслать'}
-            </Text>
-            <View style={{ width: 60 }} />
+            <View style={styles.headerTitleBlock}>
+              <Text style={[styles.headerTitle, { color: colors.text }]} numberOfLines={1}>
+                {selectedChat ? 'Комментарий' : 'Переслать'}
+              </Text>
+              {selectedChat ? (
+                <Text style={[styles.headerSubtitle, { color: colors.textMuted }]} numberOfLines={1}>
+                  в {selectedChat.name}
+                </Text>
+              ) : null}
+            </View>
+            <View style={styles.headerSide} />
           </View>
 
           {/* Шаг 1: выбор чата */}
@@ -197,7 +268,7 @@ const ForwardChatPicker: React.FC<ForwardChatPickerProps> = ({ visible, onClose,
                   keyboardShouldPersistTaps="handled"
                   ListEmptyComponent={
                     <Text style={[styles.emptyText, { color: colors.textMuted }]}>
-                      {search ? 'Чаты не найдены' : 'Нет доступных чатов'}
+                      {search ? 'Чаты не найдены' : excludeChatId ? 'Нет других чатов для пересылки' : 'Нет доступных чатов'}
                     </Text>
                   }
                 />
@@ -208,34 +279,83 @@ const ForwardChatPicker: React.FC<ForwardChatPickerProps> = ({ visible, onClose,
           {/* Шаг 2: пустая область + превью-бар + поле ввода (как в TG) */}
           {selectedChat && (
             <View style={{ flex: 1 }}>
-              <View style={styles.step2Spacer}>
-                <Text style={[styles.commentHint, { color: colors.textMuted }]}>
-                  Можно добавить сообщение перед пересылкой
-                </Text>
-              </View>
+              <TouchableOpacity
+                activeOpacity={1}
+                style={styles.step2Body}
+                onPress={() => Keyboard.dismiss()}
+              >
+                <ScrollView
+                  keyboardShouldPersistTaps="handled"
+                  contentContainerStyle={styles.step2Scroll}
+                  showsVerticalScrollIndicator={false}
+                >
+                  <View style={[styles.recipientRow, { borderColor: colors.border, backgroundColor: colors.bgPanel }]}>
+                    {selectedChat.type === 'group' ? (
+                      selectedChat.avatarUrl ? (
+                        <Avatar
+                          uri={selectedChat.avatarUrl}
+                          firstName={selectedChat.name?.charAt(0)}
+                          lastName=""
+                          size={44}
+                        />
+                      ) : (
+                        <View style={[styles.recipientGroupIcon, { backgroundColor: colors.honeyLight }]}>
+                          <Ionicons name="people" size={22} color={colors.honey} />
+                        </View>
+                      )
+                    ) : (
+                      <Avatar
+                        uri={getOther(selectedChat)?.avatarUrl}
+                        firstName={getOther(selectedChat)?.firstName}
+                        lastName={getOther(selectedChat)?.lastName}
+                        size={44}
+                      />
+                    )}
+                    <View style={styles.recipientText}>
+                      <Text style={[styles.recipientTitle, { color: colors.text }]} numberOfLines={1}>
+                        {selectedChat.name}
+                      </Text>
+                      <Text style={[styles.recipientHint, { color: colors.textMuted }]}>
+                        {selectedChat.type === 'group' ? 'Группа' : 'Личные сообщения'}
+                      </Text>
+                    </View>
+                  </View>
+                  {renderForwardPreviewLarge()}
+                </ScrollView>
+              </TouchableOpacity>
 
-              {/* Превью-бар прямо над инпутом */}
               {renderForwardPreview()}
 
-              <View style={[styles.commentBar, { backgroundColor: colors.bg, borderTopColor: colors.border, paddingBottom: insets.bottom > 0 ? insets.bottom : 12 }]}>
-                <View style={[styles.commentInputBox, { backgroundColor: colors.bgInput, borderColor: colors.border }]}>
-                  <TextInput
-                    style={[styles.commentInput, { color: colors.text }]}
-                    placeholder="Добавить сообщение..."
-                    placeholderTextColor={colors.textMuted}
-                    value={comment}
-                    onChangeText={setComment}
-                    multiline
-                    maxLength={2000}
-                  />
+              <View
+                style={[
+                  styles.commentBar,
+                  { backgroundColor: colors.bg, borderTopColor: colors.border, paddingBottom: insets.bottom > 0 ? insets.bottom : 12 },
+                ]}
+              >
+                <Text style={[styles.commentHelper, { color: colors.textMuted }]}>
+                  Стрелка отправит пересылку. Если нужен свой текст — напиши ниже, он уйдёт отдельным сообщением после пересылки.
+                </Text>
+                <View style={styles.commentRow}>
+                  <View style={[styles.commentInputBox, { backgroundColor: colors.bgInput, borderColor: colors.border }]}>
+                    <TextInput
+                      style={[styles.commentInput, { color: colors.text }]}
+                      placeholder="Комментарий (необязательно)…"
+                      placeholderTextColor={colors.textMuted}
+                      value={comment}
+                      onChangeText={setComment}
+                      multiline
+                      maxLength={2000}
+                    />
+                  </View>
+                  <TouchableOpacity
+                    style={[styles.sendBtn, { backgroundColor: colors.honey }]}
+                    onPress={handleConfirm}
+                    activeOpacity={0.7}
+                    accessibilityLabel="Переслать"
+                  >
+                    <Ionicons name="send" size={20} color="#fff" />
+                  </TouchableOpacity>
                 </View>
-                <TouchableOpacity
-                  style={[styles.sendBtn, { backgroundColor: colors.honey }]}
-                  onPress={handleConfirm}
-                  activeOpacity={0.7}
-                >
-                  <Ionicons name="send" size={20} color="#fff" />
-                </TouchableOpacity>
               </View>
             </View>
           )}
@@ -255,8 +375,17 @@ const styles = StyleSheet.create({
     paddingVertical: 14,
     borderBottomWidth: 1,
   },
+  headerTitleBlock: { flex: 1, alignItems: 'center', paddingHorizontal: 4, minWidth: 0 },
   headerTitle: { fontSize: 17, fontWeight: '700' },
-  closeBtn: { width: 60 },
+  headerSubtitle: { fontSize: 12, marginTop: 2, fontWeight: '500' },
+  /** Одинаковая ширина слева/справа — заголовок по центру, «Отмена» не переносится */
+  headerSide: {
+    width: 88,
+    justifyContent: 'center',
+    minHeight: 44,
+    paddingLeft: 4,
+  },
+  cancelText: { fontSize: 17, fontWeight: '500' },
   searchBox: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -286,12 +415,41 @@ const styles = StyleSheet.create({
   chatName: { fontSize: 16, fontWeight: '500' },
   chatType: { fontSize: 13, marginTop: 2 },
   emptyText: { textAlign: 'center', paddingVertical: 40, fontSize: 15 },
-  step2Spacer: {
-    flex: 1,
-    justifyContent: 'center',
+  step2Body: { flex: 1 },
+  step2Scroll: { paddingHorizontal: 16, paddingTop: 12, paddingBottom: 16, gap: 14 },
+  recipientRow: {
+    flexDirection: 'row',
     alignItems: 'center',
-    paddingHorizontal: 24,
+    padding: 12,
+    borderRadius: 14,
+    borderWidth: 1,
+    gap: 12,
   },
+  recipientGroupIcon: {
+    width: 44,
+    height: 44,
+    borderRadius: 22,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  recipientText: { flex: 1, minWidth: 0 },
+  recipientTitle: { fontSize: 16, fontWeight: '700' },
+  recipientHint: { fontSize: 13, marginTop: 2 },
+  forwardCard: {
+    borderRadius: 14,
+    borderWidth: 1,
+    padding: 14,
+    gap: 8,
+  },
+  forwardCardLabel: { fontSize: 12, fontWeight: '700', textTransform: 'uppercase', letterSpacing: 0.3 },
+  forwardCardImage: {
+    alignSelf: 'stretch',
+    height: 160,
+    borderRadius: 10,
+    backgroundColor: '#00000012',
+  },
+  forwardCardFrom: { fontSize: 15, fontWeight: '700' },
+  forwardCardBody: { fontSize: 15, lineHeight: 20 },
   forwardBar: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -322,16 +480,16 @@ const styles = StyleSheet.create({
     fontSize: 13,
     marginTop: 1,
   },
-  commentHint: {
-    fontSize: 14,
-    textAlign: 'center',
-  },
   commentBar: {
+    paddingHorizontal: 12,
+    paddingTop: 10,
+    borderTopWidth: 1,
+    gap: 8,
+  },
+  commentHelper: { fontSize: 12, lineHeight: 16, paddingHorizontal: 4 },
+  commentRow: {
     flexDirection: 'row',
     alignItems: 'flex-end',
-    paddingHorizontal: 12,
-    paddingTop: 8,
-    borderTopWidth: 1,
     gap: 8,
   },
   commentInputBox: {
@@ -340,7 +498,7 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     paddingHorizontal: 14,
     paddingVertical: Platform.OS === 'ios' ? 10 : 6,
-    minHeight: 40,
+    minHeight: 44,
     maxHeight: 120,
   },
   commentInput: {
