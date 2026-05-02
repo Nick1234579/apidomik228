@@ -18,6 +18,7 @@ import * as Clipboard from 'expo-clipboard';
 import dayjs from 'dayjs';
 import 'dayjs/locale/ru';
 import Avatar from './Avatar';
+import ImageMicroPreview from './ImageMicroPreview';
 import MessageText from './MessageText';
 import { useTheme } from '../theme/useTheme';
 import { parseForward, type ForwardedInfo } from '../utils/forwardMessage';
@@ -220,7 +221,7 @@ const MessageBubble: React.FC<MessageBubbleProps> = ({
   const renderForwardHeader = (info: ForwardedInfo) => (
     <View style={[styles.forwardHeader, { borderLeftColor: colors.honey }]}>
       <Text style={[styles.forwardTitle, { color: colors.honey }]}>Переслано</Text>
-      <Text style={[styles.forwardFrom, { color: colors.text }]} numberOfLines={1}>
+      <Text style={[styles.forwardFrom, { color: colors.text }]} numberOfLines={1} ellipsizeMode="tail">
         От {info.from}
       </Text>
     </View>
@@ -233,10 +234,12 @@ const MessageBubble: React.FC<MessageBubbleProps> = ({
       return (
         <View>
           <View style={styles.fwdImageLabel}>
-            <Ionicons name="arrow-redo" size={11} color={colors.honey} />
-            <Text style={[styles.fwdImageLabelText, { color: colors.text }]} numberOfLines={1}>
-              От {forwardInfo.from}
-            </Text>
+            <Ionicons name="arrow-redo" size={11} color={colors.honey} style={styles.fwdImageLabelIcon} />
+            <View style={styles.fwdImageLabelTextWrap}>
+              <Text style={[styles.fwdImageLabelText, { color: colors.text }]} numberOfLines={1} ellipsizeMode="tail">
+                От {forwardInfo.from}
+              </Text>
+            </View>
           </View>
           <TouchableOpacity
             onPress={() => onImagePress && onImagePress(fwdUrl)}
@@ -365,17 +368,32 @@ const MessageBubble: React.FC<MessageBubbleProps> = ({
           <View style={[styles.replyContainer, !isOwn && { borderLeftColor: colors.honey }]}>
             <View style={[styles.replyBar, { backgroundColor: isOwn ? 'rgba(255,255,255,0.5)' : colors.honey }]} />
             <View style={styles.replyContent}>
-              <Text style={[styles.replyName, !isOwn && { color: colors.honey }]}>
+              <Text
+                style={[styles.replyName, !isOwn && { color: colors.honey }]}
+                numberOfLines={1}
+                ellipsizeMode="tail"
+              >
                 {message.replyTo.sender?.firstName} {message.replyTo.sender?.lastName}
               </Text>
-              <Text style={[styles.replyText, !isOwn && { color: colors.textMuted }]} numberOfLines={1}>
-                {message.replyTo.type === 'image'
-                  ? (() => {
-                      const cap = parseImageContent(message.replyTo.content).caption;
-                      return cap ? `🖼 ${cap}` : '🖼 Изображение';
-                    })()
-                  : message.replyTo.content}
-              </Text>
+              {message.replyTo.type === 'image' ? (
+                <View style={styles.replyImageRow}>
+                  <ImageMicroPreview
+                    uri={parseImageContent(message.replyTo.content).url}
+                    size={34}
+                    borderRadius={6}
+                  />
+                  <Text
+                    style={[styles.replyText, !isOwn && { color: colors.textMuted }, styles.replyImageCaption]}
+                    numberOfLines={2}
+                  >
+                    {parseImageContent(message.replyTo.content).caption?.trim() || 'Фото'}
+                  </Text>
+                </View>
+              ) : (
+                <Text style={[styles.replyText, !isOwn && { color: colors.textMuted }]} numberOfLines={2}>
+                  {message.replyTo.content}
+                </Text>
+              )}
             </View>
           </View>
         )}
@@ -443,6 +461,8 @@ const MessageBubble: React.FC<MessageBubbleProps> = ({
             message.type === 'image' && styles.imageBubble,
             forwardInfo?.originalType === 'image' && { padding: 0, overflow: 'hidden' as const },
             !isOwn && message.type !== 'image' && forwardInfo?.originalType !== 'image' && { borderWidth: 1, borderColor: colors.border },
+            message.type === 'text' &&
+              (message.replyTo || forwardInfo) && { minWidth: Math.min(SCREEN_WIDTH * 0.42, 200) },
           ]}
         >
           {!isOwn && (
@@ -676,6 +696,12 @@ const styles = StyleSheet.create({
     gap: 4,
     borderTopLeftRadius: 14,
     borderTopRightRadius: 14,
+    minWidth: 0,
+  },
+  fwdImageLabelIcon: { flexShrink: 0 },
+  fwdImageLabelTextWrap: {
+    flex: 1,
+    minWidth: 0,
   },
   fwdImageLabelText: {
     fontSize: 12,
@@ -714,6 +740,7 @@ const styles = StyleSheet.create({
     borderLeftWidth: 3,
     paddingLeft: 8,
     marginBottom: 8,
+    minWidth: 0,
   },
   forwardTitle: {
     fontSize: 12,
@@ -723,6 +750,7 @@ const styles = StyleSheet.create({
     fontSize: 14,
     fontWeight: '600',
     marginTop: 1,
+    minWidth: 0,
   },
   replyContainer: {
     flexDirection: 'row',
@@ -736,6 +764,7 @@ const styles = StyleSheet.create({
   },
   replyContent: {
     flex: 1,
+    minWidth: 0,
   },
   replyName: {
     fontSize: 13,
@@ -746,6 +775,17 @@ const styles = StyleSheet.create({
   replyText: {
     fontSize: 14,
     color: 'rgba(0,0,0,0.5)',
+  },
+  replyImageRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+    minWidth: 0,
+    marginTop: 1,
+  },
+  replyImageCaption: {
+    flex: 1,
+    minWidth: 0,
   },
   swipeAction: {
     justifyContent: 'center',

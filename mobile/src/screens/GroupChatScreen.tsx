@@ -46,9 +46,11 @@ import OwnerBanner from '../components/OwnerBanner';
 import ImageViewer from '../components/ImageViewer';
 import ReportModal from '../components/ReportModal';
 import ForwardChatPicker from '../components/ForwardChatPicker';
+import ImageMicroPreview from '../components/ImageMicroPreview';
 import { MessageSkeleton } from '../components/SkeletonLoader';
 import { useTheme } from '../theme/useTheme';
 import { encodeForward } from '../utils/forwardMessage';
+import { parseImageContent } from '../utils/imageCaption';
 import { GROUP_CHAT_ID } from '../config';
 import { dmScreenParamsFromChat, groupCustomScreenParamsFromChat } from '../api/chats';
 
@@ -513,9 +515,18 @@ const GroupChatScreen: React.FC = () => {
           <Ionicons name="pin" size={18} color={accent} style={styles.pinIcon} />
           <View style={styles.pinnedContent}>
             <Text style={[styles.pinnedLabel, { color: accent }]}>Закреплено</Text>
-            <Text style={[styles.pinnedText, { color: colors.textMuted }]} numberOfLines={1}>
-              {pinnedMessage.type === 'image' ? '🖼 Изображение' : pinnedMessage.content}
-            </Text>
+            {pinnedMessage.type === 'image' ? (
+              <View style={styles.pinnedImageRow}>
+                <ImageMicroPreview uri={parseImageContent(pinnedMessage.content).url} size={34} borderRadius={6} />
+                <Text style={[styles.pinnedText, styles.pinnedTextFlex, { color: colors.textMuted }]} numberOfLines={1}>
+                  {parseImageContent(pinnedMessage.content).caption?.trim() || 'Фото'}
+                </Text>
+              </View>
+            ) : (
+              <Text style={[styles.pinnedText, { color: colors.textMuted }]} numberOfLines={1}>
+                {pinnedMessage.content}
+              </Text>
+            )}
           </View>
           {isMod && (
             <TouchableOpacity
@@ -645,6 +656,7 @@ const GroupChatScreen: React.FC = () => {
         onClose={() => setForwardMessage(null)}
         onSelect={handleForwardToChat}
         forwardMessage={forwardMessage}
+        excludeChatId={GROUP_CHAT_ID}
       />
     </SafeAreaView>
   );
@@ -667,6 +679,14 @@ const styles = StyleSheet.create({
   pinnedContent: { flex: 1 },
   pinnedLabel: { fontSize: 11, fontWeight: '700' },
   pinnedText: { fontSize: 12, marginTop: 1 },
+  pinnedImageRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+    marginTop: 2,
+    minWidth: 0,
+  },
+  pinnedTextFlex: { flex: 1, minWidth: 0 },
   empty: { flex: 1, alignItems: 'center', justifyContent: 'center', paddingVertical: 60, paddingHorizontal: 32 },
   emptyEmoji: { fontSize: 48, marginBottom: 12 },
   emptyTitle: { fontSize: 18, fontWeight: '600', marginBottom: 8 },

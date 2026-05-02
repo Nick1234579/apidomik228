@@ -45,10 +45,12 @@ import ChatSearchBar from '../components/ChatSearchBar';
 import ImageViewer from '../components/ImageViewer';
 import ReportModal from '../components/ReportModal';
 import ForwardChatPicker from '../components/ForwardChatPicker';
+import ImageMicroPreview from '../components/ImageMicroPreview';
 import Avatar from '../components/Avatar';
 import { MessageSkeleton } from '../components/SkeletonLoader';
 import { useTheme } from '../theme/useTheme';
 import { encodeForward } from '../utils/forwardMessage';
+import { parseImageContent } from '../utils/imageCaption';
 import { GROUP_CHAT_ID } from '../config';
 import type { RootStackParamList } from '../navigation/AppNavigator';
 import { dmScreenParamsFromChat, groupCustomScreenParamsFromChat } from '../api/chats';
@@ -580,9 +582,18 @@ const DMChatScreen: React.FC<Props> = ({ navigation, route }) => {
           <Ionicons name="pin" size={18} color={accent} style={{ marginRight: 8 }} />
           <View style={{ flex: 1 }}>
             <Text style={[styles.pinnedLabel, { color: accent }]}>Закреплено</Text>
-            <Text style={[styles.pinnedText, { color: colors.textMuted }]} numberOfLines={1}>
-              {pinnedMessage.type === 'image' ? '🖼 Изображение' : pinnedMessage.content}
-            </Text>
+            {pinnedMessage.type === 'image' ? (
+              <View style={styles.pinnedImageRow}>
+                <ImageMicroPreview uri={parseImageContent(pinnedMessage.content).url} size={34} borderRadius={6} />
+                <Text style={[styles.pinnedText, styles.pinnedTextFlex, { color: colors.textMuted }]} numberOfLines={1}>
+                  {parseImageContent(pinnedMessage.content).caption?.trim() || 'Фото'}
+                </Text>
+              </View>
+            ) : (
+              <Text style={[styles.pinnedText, { color: colors.textMuted }]} numberOfLines={1}>
+                {pinnedMessage.content}
+              </Text>
+            )}
           </View>
           <Ionicons name="chevron-forward" size={14} color={colors.textMuted} />
         </TouchableOpacity>
@@ -700,6 +711,7 @@ const DMChatScreen: React.FC<Props> = ({ navigation, route }) => {
         onClose={() => setForwardMessage(null)}
         onSelect={handleForwardToChat}
         forwardMessage={forwardMessage}
+        excludeChatId={chatId}
       />
     </SafeAreaView>
   );
@@ -724,6 +736,14 @@ const styles = StyleSheet.create({
   pinnedBar: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: 12, paddingVertical: 8, borderBottomWidth: 1 },
   pinnedLabel: { fontSize: 11, fontWeight: '700' },
   pinnedText: { fontSize: 12, marginTop: 1 },
+  pinnedImageRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+    marginTop: 2,
+    minWidth: 0,
+  },
+  pinnedTextFlex: { flex: 1, minWidth: 0 },
   scrollFab: {
     position: 'absolute',
     bottom: 16,
