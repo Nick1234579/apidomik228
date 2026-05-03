@@ -65,6 +65,7 @@ CREATE TABLE chat_members (
     user_id     UUID NOT NULL REFERENCES users(id) ON DELETE CASCADE,
     joined_at   TIMESTAMPTZ NOT NULL DEFAULT NOW(),
     last_read_at TIMESTAMPTZ,
+    kicked      BOOLEAN NOT NULL DEFAULT FALSE,
     PRIMARY KEY (chat_id, user_id)
 );
 

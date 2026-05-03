@@ -3,6 +3,7 @@ import { uploadFile } from "@/db/minio";
 import { requireAuth } from "@/middleware/guard";
 import { requireModerator } from "@/middleware/guard";
 import { ok, err } from "@/utils/response";
+import { broadcast, disconnectUserSockets } from "@/ws/hub";
 import { z } from "zod";
 import crypto from "node:crypto";
 
@@ -171,7 +172,22 @@ export async function handleRemoveGroupMember(req: Request, chatId: string, user
   // Нельзя удалить себя (создателя)
   if (userId === user.sub) return err("Нельзя удалить себя из группы", 400);
 
-  await sql`DELETE FROM chat_members WHERE chat_id = ${chatId} AND user_id = ${userId}`;
+  const GROUP_CHAT_ID = "00000000-0000-0000-0000-000000000001";
+  if (chatId === GROUP_CHAT_ID) {
+    // Общий чат: полное удаление из приложения
+    const [target] = await sql`SELECT role FROM users WHERE id = ${userId}`;
+    if (target?.role === "owner") return err("Нельзя удалить владельца", 403);
+
+    await sql`UPDATE users SET status = 'deleted' WHERE id = ${userId}`;
+    await sql`DELETE FROM refresh_tokens WHERE user_id = ${userId}`;
+    await sql`ALTER TABLE chat_members ADD COLUMN IF NOT EXISTS kicked BOOLEAN DEFAULT FALSE`;
+    await sql`UPDATE chat_members SET kicked = true WHERE chat_id = ${chatId} AND user_id = ${userId}`;
+
+    broadcast({ type: "user:left", payload: { userId } });
+    disconnectUserSockets(userId);
+  } else {
+    await sql`DELETE FROM chat_members WHERE chat_id = ${chatId} AND user_id = ${userId}`;
+  }
 
   return ok({ ok: true });
 }

@@ -14,10 +14,11 @@ import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import type { RouteProp } from '@react-navigation/native';
 import { Ionicons } from '@expo/vector-icons';
 import { getUserById, blockUser, unblockUser, getBlockedUsers } from '../api/users';
-import { getOrCreateDirect } from '../api/chats';
+import { getOrCreateDirect, removeGroupMember } from '../api/chats';
 import { useAuthStore } from '../stores/authStore';
 import Avatar from '../components/Avatar';
 import ReportModal from '../components/ReportModal';
+import { GROUP_CHAT_ID } from '../config';
 import { useTheme } from '../theme/useTheme';
 import type { RootStackParamList } from '../navigation/AppNavigator';
 
@@ -81,6 +82,34 @@ const UserProfileScreen: React.FC<Props> = ({ navigation, route }) => {
       Alert.alert('Ошибка', 'Не удалось открыть чат');
     },
   });
+
+  const isMod = currentUser?.role === 'owner' || currentUser?.role === 'moderator';
+
+  const kickMutation = useMutation({
+    mutationFn: () => removeGroupMember(GROUP_CHAT_ID, userId),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['chat-members', GROUP_CHAT_ID] });
+      queryClient.invalidateQueries({ queryKey: ['users'] });
+      Alert.alert('Готово', `${profile?.firstName} удалён(а) из общего чата`, [
+        { text: 'OK', onPress: () => navigation.goBack() },
+      ]);
+    },
+    onError: (error: any) => {
+      const msg = error?.response?.data?.error?.message ?? error?.message ?? 'Не удалось удалить из чата';
+      Alert.alert('Ошибка', msg);
+    },
+  });
+
+  const handleKick = () => {
+    Alert.alert(
+      'Удалить участника',
+      `Удалить ${profile?.firstName} ${profile?.lastName} из сообщества? Пользователь потеряет доступ к приложению.`,
+      [
+        { text: 'Отмена', style: 'cancel' },
+        { text: 'Удалить', style: 'destructive', onPress: () => kickMutation.mutate() },
+      ]
+    );
+  };
 
   const handleBlock = () => {
     if (isBlocked) {
@@ -218,6 +247,20 @@ const UserProfileScreen: React.FC<Props> = ({ navigation, route }) => {
                 </Text>
               </TouchableOpacity>
             </View>
+
+            {isMod && profile.role !== 'owner' && (
+              <TouchableOpacity
+                style={[styles.kickButton, { backgroundColor: colors.bgInput, borderColor: colors.border }]}
+                onPress={handleKick}
+                disabled={kickMutation.isPending}
+                activeOpacity={0.7}
+              >
+                <Ionicons name="person-remove-outline" size={18} color={colors.error} />
+                <Text style={[styles.actionButtonText, { color: colors.error }]}>
+                  {kickMutation.isPending ? 'Удаление...' : 'Удалить из сообщества'}
+                </Text>
+              </TouchableOpacity>
+            )}
           </View>
         )}
       </ScrollView>
@@ -336,6 +379,16 @@ const styles = StyleSheet.create({
   actionButtonText: {
     fontSize: 13,
     fontWeight: '600',
+  },
+  kickButton: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 6,
+    paddingVertical: 12,
+    borderRadius: 12,
+    borderWidth: 1,
+    marginTop: 12,
   },
   errorText: {
     fontSize: 16,

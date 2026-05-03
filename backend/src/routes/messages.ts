@@ -27,8 +27,13 @@ export async function handleGetMessages(req: Request): Promise<Response> {
   const [member] = await sql`
     SELECT 1 FROM chat_members WHERE chat_id = ${chatId} AND user_id = ${user.sub}
   `;
-  // Для группового чата доступ открыт всем авторизованным
-  if (!member && chatId !== GROUP_CHAT_ID) {
+  // Для общего чата — открыт всем, КРОМЕ кикнутых
+  if (chatId === GROUP_CHAT_ID) {
+    const [kicked] = await sql`
+      SELECT 1 FROM chat_members WHERE chat_id = ${chatId} AND user_id = ${user.sub} AND kicked = true
+    `;
+    if (kicked) return err("Вы были удалены из общего чата", 403);
+  } else if (!member) {
     return err("Нет доступа к этому чату", 403);
   }
 
@@ -111,8 +116,13 @@ export async function handleSendMessage(req: Request): Promise<Response> {
   const { chatId, content, replyToId, type } = parsed.data;
   if (type === "text" && !content) return err("Сообщение не может быть пустым");
 
-  // Проверка членства: для пользовательских групп и ЛС нужно быть участником
-  if (chatId !== GROUP_CHAT_ID) {
+  // Проверка членства: для общего чата — открыт всем кроме кикнутых
+  if (chatId === GROUP_CHAT_ID) {
+    const [kicked] = await sql`
+      SELECT 1 FROM chat_members WHERE chat_id = ${chatId} AND user_id = ${user.sub} AND kicked = true
+    `;
+    if (kicked) return err("Вы были удалены из общего чата", 403);
+  } else {
     const [member] = await sql`
       SELECT 1 FROM chat_members WHERE chat_id = ${chatId} AND user_id = ${user.sub}
     `;

@@ -283,6 +283,9 @@ await checkDbConnection();
 await checkRedisConnection();
 await initMinio();
 
+// Миграция: колонка kicked для кика из общего чата
+await sql`ALTER TABLE chat_members ADD COLUMN IF NOT EXISTS kicked BOOLEAN DEFAULT FALSE`;
+
 // Очистка просроченных токенов при запуске и каждые 6 часов
 await cleanupExpiredTokens();
 setInterval(cleanupExpiredTokens, 6 * 60 * 60 * 1000);
